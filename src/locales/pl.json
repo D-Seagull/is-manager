@@ -422,6 +422,19 @@
       "dnd": "Budzik w trybie „Nie przeszkadzać”",
       "battery": "Bateria: bez ograniczeń",
       "hint": "Aby powiadomienia zawsze docierały: zezwól na ekranie blokady i wyłącz oszczędzanie baterii dla IS Manager. Na Xiaomi / Redmi włącz też „Autostart”."
+    },
+    "password": {
+      "title": "Hasło",
+      "description": "Po zmianie zostaniesz zalogowany tutaj, a na wszystkich innych urządzeniach zostaniesz wylogowany.",
+      "current": "Obecne hasło",
+      "new": "Nowe hasło",
+      "confirm": "Powtórz nowe hasło",
+      "submit": "Zmień hasło",
+      "success": "Hasło zmienione. Na innych urządzeniach wylogowano.",
+      "errorGeneric": "Nie udało się zmienić hasła. Spróbuj ponownie.",
+      "forgot": "Nie pamiętasz hasła?",
+      "errorShort": "Hasło musi mieć co najmniej 10 znaków.",
+      "errorMismatch": "Hasła nie są takie same."
     }
   },
   "status": {

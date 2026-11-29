@@ -128,6 +128,22 @@ export async function resetPassword(token: string, password: string): Promise<vo
   await api.post('/auth/reset-password', { token, password });
 }
 
+/**
+ * Change the signed-in user's password. Our own refresh token goes along so the
+ * server keeps THIS device signed in and ends every other session.
+ */
+export async function changePassword(
+  currentPassword: string,
+  newPassword: string,
+  refreshToken?: string | null,
+): Promise<void> {
+  await api.post('/auth/change-password', {
+    currentPassword,
+    newPassword,
+    ...(refreshToken ? { refreshToken } : {}),
+  });
+}
+
 export async function setMyTimezone(timezone: string): Promise<void> {
   await api.patch('/users/me/timezone', { timezone });
 }

@@ -417,6 +417,19 @@
       "dnd": "Alarm in Do Not Disturb",
       "battery": "Battery: no restrictions",
       "hint": "So notifications always get through: allow them on the lock screen and turn off battery saving for IS Manager. On Xiaomi / Redmi also enable “Autostart”."
+    },
+    "password": {
+      "title": "Password",
+      "description": "After the change you stay signed in here; every other device is signed out.",
+      "current": "Current password",
+      "new": "New password",
+      "confirm": "Repeat the new password",
+      "submit": "Change password",
+      "success": "Password changed. Other devices were signed out.",
+      "errorGeneric": "Could not change the password. Try again.",
+      "forgot": "Forgot your password?",
+      "errorShort": "The password must be at least 10 characters.",
+      "errorMismatch": "Passwords do not match."
     }
   },
   "status": {

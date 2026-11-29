@@ -20,6 +20,7 @@ import { Image as ExpoImage } from 'expo-image';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppVersion } from '@/components/app-version';
+import { ChangePasswordSection } from '@/components/change-password-section';
 import { PresenceStatusSheet } from '@/components/presence-status-sheet';
 import { SectionHeader } from '@/components/section-header';
 import { StatusDot } from '@/components/status-dot';
@@ -392,6 +393,11 @@ export default function AccountScreen() {
             </Text>
           )}
         </View>
+
+        {/* Password — the server signs every other device out. */}
+        <SectionCard colors={c} title={t('settings.password.title', 'Пароль')}>
+          <ChangePasswordSection colors={c} />
+        </SectionCard>
 
         {/* Language */}
         <SectionCard colors={c} title={t('settings.language.title', 'Мова')}>
