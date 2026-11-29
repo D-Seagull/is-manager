@@ -422,6 +422,19 @@
       "dnd": "Žadintuvas režimu „Netrukdyti“",
       "battery": "Baterija: be apribojimų",
       "hint": "Kad pranešimai visada pasiektų: leiskite juos užrakinimo ekrane ir išjunkite baterijos taupymą IS Manager. Xiaomi / Redmi taip pat įjunkite „Automatinis paleidimas“."
+    },
+    "password": {
+      "title": "Slaptažodis",
+      "description": "Pakeitus slaptažodį liksite prisijungę čia, o visuose kituose įrenginiuose būsite atjungti.",
+      "current": "Dabartinis slaptažodis",
+      "new": "Naujas slaptažodis",
+      "confirm": "Pakartokite naują slaptažodį",
+      "submit": "Pakeisti slaptažodį",
+      "success": "Slaptažodis pakeistas. Kituose įrenginiuose atjungta.",
+      "errorGeneric": "Nepavyko pakeisti slaptažodžio. Bandykite dar kartą.",
+      "forgot": "Pamiršote slaptažodį?",
+      "errorShort": "Slaptažodį turi sudaryti bent 10 simbolių.",
+      "errorMismatch": "Slaptažodžiai nesutampa."
     }
   },
   "status": {

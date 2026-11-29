@@ -69,7 +69,8 @@
             ]
           }
         ]
-      }
+      },
+      "buildNumber": "2"
     },
     "android": {
       "package": "com.isfleet.ismanager",
@@ -156,6 +157,15 @@
           "url": "https://de.sentry.io/",
           "organization": "dmytro-chaika",
           "project": "is-manager"
+        }
+      ],
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "enableMinifyInReleaseBuilds": true,
+            "enableShrinkResourcesInReleaseBuilds": true
+          }
         }
       ]
     ],
