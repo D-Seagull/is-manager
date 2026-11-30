@@ -29,6 +29,7 @@ import { ChatBackground } from '@/components/chat-background';
 import { MessageActionsSheet, type MessageActions } from '@/components/message-actions-sheet';
 import { UserCardSheet } from '@/components/user-card-sheet';
 import { MessageQuote } from '@/components/message-quote';
+import { LinkedText } from '@/components/linked-text';
 import { OutboxMark } from '@/components/outbox-mark';
 import { enqueueMessage } from '@/lib/outbox';
 import { Colors, Radius, Spacing } from '@/constants/theme';
@@ -1115,7 +1116,7 @@ const GroupBubble = memo(function GroupBubble({
             variant={isOwn ? 'onPrimary' : 'default'}
           />
         )}
-        <Text
+        <LinkedText
           style={[
             styles.bubbleText,
             {
@@ -1128,9 +1129,10 @@ const GroupBubble = memo(function GroupBubble({
               fontSize: isDeleted ? 12 : 14,
             },
           ]}
-        >
-          {isDeleted ? t('common.messageDeleted') : msg.content}
-        </Text>
+          text={isDeleted ? t('common.messageDeleted') : msg.content}
+          onPrimary={isOwn}
+          onLongPress={() => onLongPress(msg)}
+        />
       </Pressable>
       {!isOwn && sidekick}
       </View>
@@ -1256,7 +1258,7 @@ const AlbumBubble = memo(function AlbumBubble({
           ))}
           {!!caption && (
             <Pressable onLongPress={press} delayLongPress={400}>
-              <Text style={[styles.albumCaption, { color: fg }]}>{caption}</Text>
+              <LinkedText style={[styles.albumCaption, { color: fg }]} text={caption} onPrimary={isOwn} onLongPress={press} />
             </Pressable>
           )}
         </View>
@@ -1370,14 +1372,11 @@ const DocBubble = memo(function DocBubble({
           </View>
         )}
         {doc.caption ? (
-          <Text
+          <LinkedText
             style={[
               styles.docCaption,
               { color: isOwn ? c.primaryForeground : c.foreground },
-            ]}
-          >
-            {doc.caption}
-          </Text>
+            ]} text={doc.caption} onPrimary={isOwn} onLongPress={() => onLongPress(doc)} />
         ) : null}
       </Pressable>
       {!isOwn && sidekick}
