@@ -698,6 +698,17 @@
     "menu": {
       "dashboard": "Skydelis",
       "dashboardSub": "Visų įmonių apžvalga"
+    },
+    "appSettings": {
+      "title": "Programos nustatymai",
+      "subtitle": "Taikomi visoms įmonėms ir visiems naudotojams.",
+      "saveFailed": "Nepavyko išsaugoti",
+      "logo": {
+        "title": "Logotipas",
+        "hint": "Logotipas, kurį mato visi: naršyklėje, kompiuterio programoje ir mobiliosiose programėlėse.",
+        "standard": "Standartinis",
+        "christmas": "Kalėdinis"
+      }
     }
   },
   "update": {

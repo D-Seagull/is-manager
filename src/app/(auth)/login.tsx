@@ -6,7 +6,6 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   ActivityIndicator,
-  Image,
   Pressable,
   StyleSheet,
   Text,
@@ -16,6 +15,7 @@ import {
 import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { BrandLogo } from '@/components/brand-logo';
 import { Colors, Radius, Spacing } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useAuthStore } from '@/store/auth';
@@ -90,16 +90,7 @@ export default function LoginScreen() {
           showsVerticalScrollIndicator={false}
         >
           <View style={styles.header}>
-            <Image
-              source={
-                scheme === 'dark'
-                  ? require('../../assets/images/is_logo__white.png')
-                  : require('../../assets/images/IS_logo.png')
-              }
-              style={styles.logo}
-              resizeMode="contain"
-              accessibilityLabel="IS Fleet"
-            />
+            <BrandLogo height={34} />
             <Text style={[styles.subtitle, { color: c.mutedForeground }]}>
               {t('login.subtitle', 'Увійдіть у свій акаунт')}
             </Text>
@@ -234,7 +225,6 @@ const styles = StyleSheet.create({
   },
   header: { gap: Spacing.sm, alignItems: 'center' },
   // contain вписує лого в рамку, тож ширина — це стеля, а не розтягування
-  logo: { width: 207, height: 34 },
   subtitle: { fontSize: 15 },
   form: { gap: Spacing.lg },
   field: { gap: Spacing.xs },

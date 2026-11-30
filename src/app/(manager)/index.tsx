@@ -2,9 +2,10 @@ import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Image, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { BrandLogo } from '@/components/brand-logo';
 import { ChatAvatar } from '@/components/chat-avatar';
 import { HeaderActions } from '@/components/header-actions';
 import { PresenceStatusSheet } from '@/components/presence-status-sheet';
@@ -130,6 +131,7 @@ export default function HomeScreen() {
     ? [
         { key: 'companies', label: t('admin.companies.title', 'Компанії'), icon: 'business-outline', color: CH.trucks, href: '/(manager)/admin/companies' },
         { key: 'bugs', label: t('admin.bugReports.title', 'Баг-репорти'), icon: 'bug-outline', color: c.destructive, href: '/(manager)/admin/bug-reports', badge: newBugs },
+        { key: 'appSettings', label: t('admin.appSettings.title', 'Налаштування застосунку'), icon: 'options-outline', color: '#7C5CDB', href: '/(manager)/admin/app-settings' },
       ]
     : [
         { key: 'chat', label: t('nav.items.chat', 'Чат'), icon: 'chatbubbles-outline', color: CH.chat, href: '/(manager)/chat', badge: chatBadge },
@@ -147,15 +149,7 @@ export default function HomeScreen() {
           disabled={!isAdmin}
           hitSlop={8}
         >
-          <Image
-            source={
-              scheme === 'dark'
-                ? require('../../assets/images/is_logo__white.png')
-                : require('../../assets/images/IS_logo.png')
-            }
-            style={styles.brandLogo}
-            resizeMode="contain"
-          />
+          <BrandLogo height={22} />
         </Pressable>
         <HeaderActions colors={c} />
       </View>
@@ -294,7 +288,6 @@ const styles = StyleSheet.create({
     paddingTop: Spacing.xs,
     paddingBottom: Spacing.xs,
   },
-  brandLogo: { height: 22, aspectRatio: 1994 / 324 },
   scroll: { paddingHorizontal: Spacing.md, paddingBottom: Spacing.lg, gap: Spacing.md },
 
   hero: {

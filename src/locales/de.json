@@ -693,6 +693,17 @@
     "menu": {
       "dashboard": "Dashboard",
       "dashboardSub": "Überblick über alle Unternehmen"
+    },
+    "appSettings": {
+      "title": "App-Einstellungen",
+      "subtitle": "Gelten für alle Firmen und alle Nutzer.",
+      "saveFailed": "Speichern fehlgeschlagen",
+      "logo": {
+        "title": "Logo",
+        "hint": "Das Logo, das alle sehen: im Web, auf dem Desktop und in den Mobil-Apps.",
+        "standard": "Standard",
+        "christmas": "Weihnachten"
+      }
     }
   },
   "update": {

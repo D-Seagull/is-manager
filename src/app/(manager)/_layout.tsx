@@ -5,6 +5,7 @@ import { PushNoticeOverlay } from '@/components/push-notice-overlay';
 import { PhotoEditorHost } from '@/components/photo-editor';
 import { TripStatusBanner } from '@/components/trip-status-banner';
 import { useBugReportsSocketSync, useOnlineUsersSocketSync } from '@/hooks/use-admin';
+import { useAppSettingsSocketSync } from '@/hooks/use-app-settings';
 import { useAppStatePresence } from '@/hooks/use-app-state-presence';
 import { useAutoOnline } from '@/hooks/use-auto-online';
 import { startOutboxRunner } from '@/lib/outbox';
@@ -46,6 +47,8 @@ export default function ManagerLayout() {
   useBugReportsSocketSync();
   // Admin-only: keep the dashboard's online-now list live (no-op for others).
   useOnlineUsersSocketSync();
+  // The ADMIN's logo theme (standard / Christmas) switches live.
+  useAppSettingsSocketSync();
 
   // Bounce to login once we know there's no session.
   if (isHydrated && !token) {
@@ -63,6 +66,7 @@ export default function ManagerLayout() {
         <Stack.Screen name="admin/companies" />
         <Stack.Screen name="admin/company/[id]" />
         <Stack.Screen name="admin/bug-reports" />
+        <Stack.Screen name="admin/app-settings" />
         <Stack.Screen name="chat" />
         <Stack.Screen name="trips" />
         <Stack.Screen name="trucks" />

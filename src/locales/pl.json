@@ -698,6 +698,17 @@
     "menu": {
       "dashboard": "Panel",
       "dashboardSub": "Przegląd wszystkich firm"
+    },
+    "appSettings": {
+      "title": "Ustawienia aplikacji",
+      "subtitle": "Obowiązują wszystkie firmy i wszystkich użytkowników.",
+      "saveFailed": "Nie udało się zapisać",
+      "logo": {
+        "title": "Logo",
+        "hint": "Logo widoczne dla wszystkich: w przeglądarce, na komputerze i w aplikacjach mobilnych.",
+        "standard": "Standardowe",
+        "christmas": "Świąteczne"
+      }
     }
   },
   "update": {
