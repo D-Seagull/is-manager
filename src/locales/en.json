@@ -693,6 +693,17 @@
     "menu": {
       "dashboard": "Dashboard",
       "dashboardSub": "Overview across all companies"
+    },
+    "appSettings": {
+      "title": "App settings",
+      "subtitle": "Apply to every company and every user.",
+      "saveFailed": "Couldn't save",
+      "logo": {
+        "title": "Logo",
+        "hint": "The logo everyone sees: on the web, on desktop and in the mobile apps.",
+        "standard": "Standard",
+        "christmas": "Christmas"
+      }
     }
   },
   "update": {
