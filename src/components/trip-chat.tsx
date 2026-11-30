@@ -29,6 +29,7 @@ import { ChatBackground } from '@/components/chat-background';
 import { MessageActionsSheet, type MessageActions } from '@/components/message-actions-sheet';
 import { UserCardSheet } from '@/components/user-card-sheet';
 import { MessageQuote } from '@/components/message-quote';
+import { LinkedText } from '@/components/linked-text';
 import { MessageReactionsCluster } from '@/components/message-reactions';
 import {
   useVoiceRecorder,
@@ -708,9 +709,11 @@ const MsgBubble = memo(function MsgBubble({ msg, isOwn, myId, onLongPress, onOpe
           {!isDeleted && msg.replyToDocument && (
             <MessageQuote kind="doc" senderName={fullName(msg.replyToDocument.uploader)} fileName={docLabel(msg.replyToDocument)} content="" isDeleted={!!msg.replyToDocument.deletedAt} variant={isOwn ? 'onPrimary' : 'default'} />
           )}
-          <Text style={[styles.bubbleText, { color: isDeleted ? c.mutedForeground : isOwn ? c.primaryForeground : c.foreground, fontStyle: isDeleted ? 'italic' : 'normal', fontSize: isDeleted ? 12 : 14 }]}>
-            {isDeleted ? t('common.messageDeleted', 'Повідомлення видалено') : msg.content}
-          </Text>
+          <LinkedText style={[styles.bubbleText, { color: isDeleted ? c.mutedForeground : isOwn ? c.primaryForeground : c.foreground, fontStyle: isDeleted ? 'italic' : 'normal', fontSize: isDeleted ? 12 : 14 }]}
+          text={isDeleted ? t('common.messageDeleted', 'Повідомлення видалено') : msg.content}
+          onPrimary={isOwn}
+          onLongPress={() => onLongPress(msg)}
+        />
         </Pressable>
         {!isOwn && sidekick}
       </View>
@@ -830,7 +833,7 @@ const AlbumBubble = memo(function AlbumBubble({ docs, isOwn, myId, onOpen, onLon
               ))}
               {!!caption && (
                 <Pressable onLongPress={press} delayLongPress={400}>
-                  <Text style={[styles.albumCaption, { color: fg }]}>{caption}</Text>
+                  <LinkedText style={[styles.albumCaption, { color: fg }]} text={caption} onPrimary={isOwn} onLongPress={press} />
                 </Pressable>
               )}
             </>
