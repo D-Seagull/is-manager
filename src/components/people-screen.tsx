@@ -180,9 +180,12 @@ function CreateModal({ kind, visible, onClose }: { kind: 'driver' | 'manager'; v
   const [email, setEmail] = useState('');
   const [saving, setSaving] = useState(false);
 
-  useEffect(() => {
+  // Empty form every time the modal opens.
+  const [wasVisible, setWasVisible] = useState(visible);
+  if (visible !== wasVisible) {
+    setWasVisible(visible);
     if (visible) { setFirstName(''); setLastName(''); setPhone(''); setEmail(''); }
-  }, [visible]);
+  }
 
   const canSave = kind === 'driver' ? firstName.trim() && phone.trim() : email.trim() && phone.trim();
 

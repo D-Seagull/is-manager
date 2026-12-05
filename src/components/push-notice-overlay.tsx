@@ -5,17 +5,6 @@ import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AppState, Modal, Platform, Pressable, StyleSheet, Text } from 'react-native';
 
-// In Android Expo Go SDK 53+ importing expo-notifications THROWS at module load
-// via DevicePushTokenAutoRegistration. iOS Expo Go still works, and EAS
-// dev/prod builds always work. So skip the require only for Android-Expo-Go.
-const isExpoGoAndroid =
-  Constants.appOwnership === 'expo' && Platform.OS === 'android';
-type NotificationsModule = typeof import('expo-notifications');
-const Notifications: NotificationsModule | null = isExpoGoAndroid
-  ? null
-  : // eslint-disable-next-line @typescript-eslint/no-require-imports
-    (require('expo-notifications') as NotificationsModule);
-
 import { Colors, Radius, Spacing } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { dmKeys } from '@/hooks/use-direct-messages';
@@ -26,6 +15,17 @@ import { HAS_ALARM_SOUND } from '@/lib/push';
 import { getSocket } from '@/lib/socket';
 import { playAlarmSound } from '@/lib/sounds';
 import { useAuthStore } from '@/store/auth';
+
+// In Android Expo Go SDK 53+ importing expo-notifications THROWS at module load
+// via DevicePushTokenAutoRegistration. iOS Expo Go still works, and EAS
+// dev/prod builds always work. So skip the require only for Android-Expo-Go.
+const isExpoGoAndroid =
+  Constants.appOwnership === 'expo' && Platform.OS === 'android';
+type NotificationsModule = typeof import('expo-notifications');
+const Notifications: NotificationsModule | null = isExpoGoAndroid
+  ? null
+  : // eslint-disable-next-line @typescript-eslint/no-require-imports
+    (require('expo-notifications') as NotificationsModule);
 
 interface Notice {
   title: string;

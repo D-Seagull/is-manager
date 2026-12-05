@@ -107,11 +107,16 @@ export default function AccountScreen() {
     return () => i18n.off('languageChanged', onLang);
   }, [i18n]);
 
-  useEffect(() => {
-    if (!user) return;
-    setFirstName(user.firstName ?? '');
-    setLastName(user.lastName ?? '');
-  }, [user]);
+  // Re-seed the name fields when the stored user changes (adjust state on
+  // prop change during render — no effect, no extra paint).
+  const [syncedUser, setSyncedUser] = useState(user);
+  if (user !== syncedUser) {
+    setSyncedUser(user);
+    if (user) {
+      setFirstName(user.firstName ?? '');
+      setLastName(user.lastName ?? '');
+    }
+  }
 
   // Language is applied + persisted by the picker itself, so it is intentionally
   // NOT part of the profile save/dirty check.

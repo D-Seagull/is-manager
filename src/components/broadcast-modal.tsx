@@ -42,11 +42,15 @@ export function BroadcastModal({ visible, onClose }: { visible: boolean; onClose
   const [text, setText] = useState('');
   const [templatesOpen, setTemplatesOpen] = useState(false);
 
+  // Each time the modal opens: templates list collapsed (state, during render)
+  // and the saved templates reloaded (side effect).
+  const [wasVisible, setWasVisible] = useState(visible);
+  if (visible !== wasVisible) {
+    setWasVisible(visible);
+    if (visible) setTemplatesOpen(false);
+  }
   useEffect(() => {
-    if (visible) {
-      void tpl.load();
-      setTemplatesOpen(false);
-    }
+    if (visible) void tpl.load();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [visible]);
 

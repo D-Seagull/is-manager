@@ -91,6 +91,18 @@ const emptyStop = (type: StopType = 'LOADING'): StopRowData => ({
   windowEnd: '16:00',
 });
 
+/** Form rows for a trip being edited (or the two empty defaults). */
+function seedStops(trip: Trip | null | undefined): StopRowData[] {
+  // stops приходять із бекенду вже відсортовані за order (єдиний маршрут).
+  const rows = (trip?.stops ?? []).map((s): StopRowData => ({
+    type: s.type,
+    name: s.name ?? '',
+    address: s.address ?? '', ref: s.ref ?? '', coords: s.coords ?? '',
+    windowDate: s.windowDate ?? '', windowStart: s.windowStart ?? '', windowEnd: s.windowEnd ?? '',
+  }));
+  return rows.length ? rows : [emptyStop('LOADING'), emptyStop('UNLOADING')];
+}
+
 const stopTypeLabel = (type: StopType, t: TFunction) => {
   if (type === 'LOADING') return t('trip.stops.loading', 'Завантаження');
   if (type === 'UNLOADING') return t('trip.stops.unloading', 'Розвантаження');
@@ -164,39 +176,46 @@ export function TripForm({
   // state (the order import box) start empty too.
   const [formKey, setFormKey] = useState(0);
 
-  // (Re)seed state when opening.
+  // (Re)seed state when opening (or when the trip / default driver changes
+  // while open) — adjust state during render instead of in an effect.
+  const [seededFor, setSeededFor] = useState<{
+    visible: boolean;
+    trip: Trip | null | undefined;
+    defaultDriverId: string | null | undefined;
+  } | null>(null);
+  if (
+    !seededFor ||
+    seededFor.visible !== visible ||
+    seededFor.trip !== trip ||
+    seededFor.defaultDriverId !== defaultDriverId
+  ) {
+    setSeededFor({ visible, trip, defaultDriverId });
+    if (visible) {
+      if (trip) {
+        setDriverId(trip.driver?.id ?? '');
+        setOrderNumber(trip.orderNumber ?? '');
+        setNotes(trip.notes ?? '');
+        setStops(seedStops(trip));
+        setTripName(trip.title ?? '');
+      } else {
+        setDriverId(defaultDriverId ?? '');
+        setTripName('');
+        setOrderNumber('');
+        setNotes('');
+        setStops(seedStops(null));
+      }
+      setFinance(emptyFinance());
+      setOrderSource(null);
+      setOrderWarnings([]);
+      setImportKey(null);
+    }
+  }
+  // The ref can't be written during render, so it follows in an effect:
+  // якщо назва збігається з автогенерованою — вважаємо авто (оновлюємо з адрес),
+  // інакше це ручна назва — зберігаємо як є.
   useEffect(() => {
     if (!visible) return;
-    if (trip) {
-      setDriverId(trip.driver?.id ?? '');
-      setOrderNumber(trip.orderNumber ?? '');
-      setNotes(trip.notes ?? '');
-      const toRow = (s: Trip['stops'][number]): StopRowData => ({
-        type: s.type,
-        name: s.name ?? '',
-        address: s.address ?? '', ref: s.ref ?? '', coords: s.coords ?? '',
-        windowDate: s.windowDate ?? '', windowStart: s.windowStart ?? '', windowEnd: s.windowEnd ?? '',
-      });
-      // stops приходять із бекенду вже відсортовані за order (єдиний маршрут).
-      const rows = (trip.stops ?? []).map(toRow);
-      const seeded = rows.length ? rows : [emptyStop('LOADING'), emptyStop('UNLOADING')];
-      setStops(seeded);
-      setTripName(trip.title ?? '');
-      // якщо назва збігається з автогенерованою — вважаємо авто (оновлюємо з адрес),
-      // інакше це ручна назва — зберігаємо як є.
-      isNameEdited.current = !!trip.title && trip.title !== deriveTripTitle(seeded);
-    } else {
-      setDriverId(defaultDriverId ?? '');
-      setTripName('');
-      setOrderNumber('');
-      setNotes('');
-      setStops([emptyStop('LOADING'), emptyStop('UNLOADING')]);
-      isNameEdited.current = false;
-    }
-    setFinance(emptyFinance());
-    setOrderSource(null);
-    setOrderWarnings([]);
-    setImportKey(null);
+    isNameEdited.current = !!trip?.title && trip.title !== deriveTripTitle(seedStops(trip));
   }, [visible, trip, defaultDriverId]);
 
   const applyOrderDraft = (draft: OrderDraft, source: OrderSourceInput) => {

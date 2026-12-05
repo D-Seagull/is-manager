@@ -178,10 +178,15 @@ export function useLoadOlderDirectMessages(otherUserId: string) {
   const [hasMore, setHasMore] = useState(true);
   const loadingRef = useRef(false);
 
-  // Fresh pagination state whenever the conversation changes.
-  useEffect(() => {
+  // Fresh pagination state whenever the conversation changes: state during
+  // render, the in-flight ref in an effect (refs can't be written in render).
+  const [pagedFor, setPagedFor] = useState(otherUserId);
+  if (otherUserId !== pagedFor) {
+    setPagedFor(otherUserId);
     setHasMore(true);
     setLoadingOlder(false);
+  }
+  useEffect(() => {
     loadingRef.current = false;
   }, [otherUserId]);
 

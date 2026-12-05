@@ -2,9 +2,6 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AppState, AppStateStatus } from 'react-native';
 
-// History page size — matches the backend default `take` for trip messages.
-const PAGE_SIZE = 50;
-
 import { documentKeys } from '@/hooks/use-documents';
 import {
   deleteDocument,
@@ -19,6 +16,9 @@ import { enqueueMessage, onOutboxDelivered, undeliveredItems, useOutboxItems } f
 import { useAuthStore } from '@/store/auth';
 
 import { fullName } from "@/lib/format";
+
+// History page size — matches the backend default `take` for trip messages.
+const PAGE_SIZE = 50;
 export interface ChatMessage {
   id: string;
   tripId: string;
@@ -140,17 +140,30 @@ export function useTripChat(
   // useMemo лишаємо для стабільної референції масиву між рендерами.
   const visible = useMemo(() => messages, [messages]);
 
+  // Switching trips (or re-auth) reloads the history below: reset pagination
+  // and show the loader right in this render, not from inside the effect.
+  const loadKey = tripId ? `${tripId}|${token ?? ''}` : '';
+  const [loadedFor, setLoadedFor] = useState('');
+  if (loadKey !== loadedFor) {
+    setLoadedFor(loadKey);
+    if (loadKey) {
+      setHasMore(true);
+      setIsLoading(true);
+      setError(null);
+    }
+  }
+
   useEffect(() => {
     if (!tripId) return;
     let cancelled = false;
+    // Capture the timers map for the cleanup (the ref never changes, this
+    // just keeps the cleanup reading the same object it was set up with).
+    const typerTimeouts = typerTimeoutsRef.current;
 
-    // Reset seen-IDs + pagination when we switch trips
+    // Reset seen-IDs when we switch trips
     seenIds.current.clear();
-    setHasMore(true);
 
     // ── Load history ────────────────────────────────────────────────────────
-    setIsLoading(true);
-    setError(null);
     const tFetchStart = Date.now();
     fetchTripMessages(tripId, { take: PAGE_SIZE })
       .then((h: ChatMessage[]) => {
@@ -416,6 +429,8 @@ export function useTripChat(
 
     // If already connected — join immediately and mark read (chat is open).
     if (sock.connected) {
+      // Syncing with the socket, an external system: it is already connected,
+      // so no 'connect' event will come to set this for us.
       setConnected(true);
       joinRoom();
       markRead();
@@ -435,10 +450,11 @@ export function useTripChat(
       sock.off('userTyping', onUserTyping);
       sock.off('userStopTyping', onUserStopTyping);
       sock.off('reaction_changed', onReactionChanged);
-      typerTimeoutsRef.current.forEach((t) => clearTimeout(t));
-      typerTimeoutsRef.current.clear();
+      typerTimeouts.forEach((t) => clearTimeout(t));
+      typerTimeouts.clear();
     };
-  }, [tripId, token, qc]);
+    // nearBottomRef is a ref object from the screen (stable identity).
+  }, [tripId, token, qc, nearBottomRef]);
 
   // When the screen is focused (driver opened / returned to the trip chat),
   // mark it read. This is the "I'm looking at this chat" signal, so it fires

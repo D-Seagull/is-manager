@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   ActivityIndicator,
@@ -36,12 +36,17 @@ export default function SettingsScreen() {
   const [directorEmail, setDirectorEmail] = useState('');
   const [savedHint, setSavedHint] = useState(false);
 
-  useEffect(() => {
-    if (!company) return;
-    setAccountingEmail(company.accountingEmail ?? '');
-    setHrEmail(company.hrEmail ?? '');
-    setDirectorEmail(company.directorEmail ?? '');
-  }, [company]);
+  // Seed the fields from the company (first load and every refetch) — adjust
+  // state on prop change during render instead of in an effect.
+  const [syncedCompany, setSyncedCompany] = useState<typeof company>(undefined);
+  if (company !== syncedCompany) {
+    setSyncedCompany(company);
+    if (company) {
+      setAccountingEmail(company.accountingEmail ?? '');
+      setHrEmail(company.hrEmail ?? '');
+      setDirectorEmail(company.directorEmail ?? '');
+    }
+  }
 
   const dirty =
     company &&
