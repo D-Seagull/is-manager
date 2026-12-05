@@ -5,8 +5,6 @@ import { useTranslation } from 'react-i18next';
 import {
   ActivityIndicator,
   Alert,
-  KeyboardAvoidingView,
-  Platform,
   Pressable,
   StyleSheet,
   Text,
@@ -16,7 +14,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Colors, Radius, Spacing } from '@/constants/theme';
-import { InsetScrollView } from '@/components/inset-list';
+import { InsetKeyboardScrollView } from '@/components/inset-list';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useCompany, useUpdateCompany } from '@/hooks/use-people';
 import { useUser } from '@/store/auth';
@@ -87,8 +85,8 @@ export default function SettingsScreen() {
       ) : isLoading ? (
         <View style={styles.center}><ActivityIndicator color={c.primary} /></View>
       ) : (
-        <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-          <InsetScrollView bottomGap={Spacing.xl} insetIOS contentContainerStyle={{ padding: Spacing.md, gap: Spacing.lg }} keyboardShouldPersistTaps="handled">
+        <View style={{ flex: 1 }}>
+          <InsetKeyboardScrollView bottomGap={Spacing.xl} insetIOS contentContainerStyle={{ padding: Spacing.md, gap: Spacing.lg }} keyboardShouldPersistTaps="handled">
             {company?.name ? (
               <View style={[styles.card, { backgroundColor: c.card, borderColor: c.border }]}>
                 <Text style={{ fontSize: 12, color: c.mutedForeground }}>{t('settings.company.name', 'Компанія')}</Text>
@@ -109,8 +107,8 @@ export default function SettingsScreen() {
               </Pressable>
               {savedHint ? <Text style={{ color: c.primary, fontSize: 12, textAlign: 'center' }}>{t('settings.saved', 'Збережено')}</Text> : null}
             </View>
-          </InsetScrollView>
-        </KeyboardAvoidingView>
+          </InsetKeyboardScrollView>
+        </View>
       )}
     </View>
   );

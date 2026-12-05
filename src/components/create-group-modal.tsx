@@ -4,17 +4,14 @@ import { useTranslation } from 'react-i18next';
 import {
   ActivityIndicator,
   Alert,
-  KeyboardAvoidingView,
   Modal,
-  Platform,
   Pressable,
-  // eslint-disable-next-line no-restricted-imports -- the footer under the form owns the inset
-  ScrollView,
   StyleSheet,
   Text,
   TextInput,
   View,
 } from 'react-native';
+import { KeyboardAwareScrollView, KeyboardStickyView } from 'react-native-keyboard-controller';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ChatAvatar } from '@/components/chat-avatar';
@@ -88,10 +85,7 @@ export function CreateGroupModal({
 
   return (
     <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={close}>
-      <KeyboardAvoidingView
-        style={{ flex: 1, backgroundColor: c.background }}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      >
+      <View style={{ flex: 1, backgroundColor: c.background }}>
         <View
           style={[
             styles.header,
@@ -105,7 +99,8 @@ export function CreateGroupModal({
           <View style={{ width: 32 }} />
         </View>
 
-        <ScrollView
+        <KeyboardAwareScrollView
+          bottomOffset={FOOTER_GAP}
           contentContainerStyle={{ padding: Spacing.md, gap: Spacing.md }}
           keyboardShouldPersistTaps="handled"
         >
@@ -165,8 +160,10 @@ export function CreateGroupModal({
               })
             )}
           </View>
-        </ScrollView>
+        </KeyboardAwareScrollView>
 
+        {/* Rides up with the keyboard; the nav-bar padding tucks under it. */}
+        <KeyboardStickyView offset={{ closed: 0, opened: insets.bottom }}>
         <View
           style={[
             styles.footer,
@@ -190,10 +187,14 @@ export function CreateGroupModal({
             )}
           </Pressable>
         </View>
-      </KeyboardAvoidingView>
+        </KeyboardStickyView>
+      </View>
     </Modal>
   );
 }
+
+// Footer button bar height: the focused field is kept this far above the keyboard.
+const FOOTER_GAP = 90;
 
 const styles = StyleSheet.create({
   header: {
