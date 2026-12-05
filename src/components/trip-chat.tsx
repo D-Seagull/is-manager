@@ -597,7 +597,7 @@ export function TripChat({
             onBlur={() => chat.notifyStopTyping()}
             placeholder={editing ? t('chat.editPlaceholder', 'Редагувати…') : t('chat.messagePlaceholder', 'Повідомлення…')}
             placeholderTextColor={c.mutedForeground}
-            style={[styles.input, { color: c.foreground, backgroundColor: c.muted }]}
+            style={[styles.input, !text && styles.inputEmpty, { color: c.foreground, backgroundColor: c.muted }]}
             multiline
           />
           </>
@@ -1040,6 +1040,9 @@ const styles = StyleSheet.create({
   inactiveBar: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm, paddingHorizontal: Spacing.md, paddingTop: Spacing.md, borderTopWidth: StyleSheet.hairlineWidth },
   archiveBanner: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm, paddingHorizontal: Spacing.md, paddingVertical: Spacing.sm, borderBottomWidth: StyleSheet.hairlineWidth },
   iconBtn: { width: 38, height: 38, alignItems: 'center', justifyContent: 'center' },
+  // Android keeps a multiline input at its grown height after the text is
+  // cleared; an empty composer is pinned back to one line.
+  inputEmpty: { height: 38 },
   input: { flex: 1, minHeight: 38, maxHeight: 120, borderRadius: Radius.md, paddingHorizontal: Spacing.md, paddingVertical: 8, fontSize: 15 },
   sendBtn: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center' },
   viewerBackdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.92)', alignItems: 'center', justifyContent: 'center' },
