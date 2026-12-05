@@ -3,7 +3,7 @@ import { Ionicons } from '@expo/vector-icons';
 import * as Clipboard from 'expo-clipboard';
 import * as DocumentPicker from 'expo-document-picker';
 import * as ImagePicker from 'expo-image-picker';
-import { memo, useCallback, useMemo, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   ActivityIndicator,
@@ -150,20 +150,63 @@ export function TripChat({
 
   // Opened from a push: scroll to that message and flash it for a moment.
   const [highlightId, setHighlightId] = useState<string | null>(null);
-  const scrollToMessage = useCallback(
-    (id: string) => {
-      const index = data.findIndex(
+  const indexOfItem = useCallback(
+    (id: string) =>
+      data.findIndex(
         (it) =>
           it.data.id === id ||
           (it.kind === 'album' && it.docs.some((d) => d.id === id)),
-      );
+      ),
+    [data],
+  );
+  const scrollToMessage = useCallback(
+    (id: string) => {
+      const index = indexOfItem(id);
       if (index < 0) return;
       listRef.current?.scrollToIndex({ index, animated: true, viewPosition: 0.5 });
       setHighlightId(id);
       setTimeout(() => setHighlightId((h) => (h === id ? null : h)), 1500);
     },
-    [data],
+    [indexOfItem],
   );
+
+  // Tap on a quote → jump to the original. If it is older than the loaded
+  // history, pull older pages until it shows up (capped at 20 pages).
+  const pendingJumpRef = useRef<{ id: string; pages: number } | null>(null);
+  const [jumpTick, setJumpTick] = useState(0);
+  const { hasMore, loadingOlder, loadOlder } = chat;
+  const jumpToQuoted = (id: string) => {
+    if (indexOfItem(id) >= 0) {
+      scrollToMessage(id);
+      return;
+    }
+    if (!hasMore) return;
+    pendingJumpRef.current = { id, pages: 0 };
+    setJumpTick((n) => n + 1);
+  };
+  useEffect(() => {
+    const p = pendingJumpRef.current;
+    if (!p) return;
+    if (indexOfItem(p.id) >= 0) {
+      pendingJumpRef.current = null;
+      scrollToMessage(p.id);
+      return;
+    }
+    if (loadingOlder) return;
+    if (!hasMore || p.pages >= 20) {
+      pendingJumpRef.current = null;
+      return;
+    }
+    p.pages += 1;
+    void loadOlder();
+  }, [jumpTick, indexOfItem, hasMore, loadingOlder, loadOlder, scrollToMessage]);
+  // Stable prop for the memoised bubbles: always calls the latest closure.
+  const jumpRef = useRef(jumpToQuoted);
+  useEffect(() => {
+    jumpRef.current = jumpToQuoted;
+  });
+  const onReplyJump = useCallback((id: string) => jumpRef.current(id), []);
+
   useFocusMessage(
     focusMessageId,
     data,
@@ -447,6 +490,7 @@ export function TripChat({
                 myId={myId}
                 onLongPress={handleMsgLongPress}
                 onOpenUser={setCardUserId}
+                onReplyJump={onReplyJump}
                 docLabel={docLabel}
               />
             ) : item.kind === 'album' ? (
@@ -669,7 +713,7 @@ function Banner({ kind, target, onCancel }: { kind: 'reply' | 'edit'; target: Re
   );
 }
 
-const MsgBubble = memo(function MsgBubble({ msg, isOwn, myId, onLongPress, onOpenUser, docLabel }: { msg: ChatMessage; isOwn: boolean; myId: string; onLongPress: (m: ChatMessage) => void; onOpenUser: (userId: string) => void; docLabel: (d: { fileName: string; batchId?: string | null; fileType?: string }) => string }) {
+const MsgBubble = memo(function MsgBubble({ msg, isOwn, myId, onLongPress, onOpenUser, onReplyJump, docLabel }: { msg: ChatMessage; isOwn: boolean; myId: string; onLongPress: (m: ChatMessage) => void; onOpenUser: (userId: string) => void; onReplyJump: (targetId: string) => void; docLabel: (d: { fileName: string; batchId?: string | null; fileType?: string }) => string }) {
   const { t } = useTranslation();
   const c = Colors[useColorScheme() ?? 'light'];
   const isDeleted = !!msg.deletedAt;
@@ -703,10 +747,10 @@ const MsgBubble = memo(function MsgBubble({ msg, isOwn, myId, onLongPress, onOpe
           style={[styles.bubble, isDeleted ? styles.bubbleDeleted : isOwn ? { backgroundColor: c.primary } : { backgroundColor: c.muted }]}
         >
           {!isDeleted && msg.replyTo && (
-            <MessageQuote senderName={fullName(msg.replyTo.sender)} content={msg.replyTo.content} isDeleted={!!msg.replyTo.deletedAt} variant={isOwn ? 'onPrimary' : 'default'} />
+            <MessageQuote senderName={fullName(msg.replyTo.sender)} content={msg.replyTo.content} isDeleted={!!msg.replyTo.deletedAt} onPress={() => onReplyJump(msg.replyTo!.id)} variant={isOwn ? 'onPrimary' : 'default'} />
           )}
           {!isDeleted && msg.replyToDocument && (
-            <MessageQuote kind="doc" senderName={fullName(msg.replyToDocument.uploader)} fileName={docLabel(msg.replyToDocument)} content="" isDeleted={!!msg.replyToDocument.deletedAt} variant={isOwn ? 'onPrimary' : 'default'} />
+            <MessageQuote kind="doc" senderName={fullName(msg.replyToDocument.uploader)} fileName={docLabel(msg.replyToDocument)} content="" isDeleted={!!msg.replyToDocument.deletedAt} onPress={() => onReplyJump(msg.replyToDocument!.id)} variant={isOwn ? 'onPrimary' : 'default'} />
           )}
           <LinkedText style={[styles.bubbleText, { color: isDeleted ? c.mutedForeground : isOwn ? c.primaryForeground : c.foreground, fontStyle: isDeleted ? 'italic' : 'normal', fontSize: isDeleted ? 12 : 14 }]}
           text={isDeleted ? t('common.messageDeleted', 'Повідомлення видалено') : msg.content}
