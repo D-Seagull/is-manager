@@ -155,7 +155,8 @@
       "all": "Усі",
       "documents": "Документи",
       "files": "Файли",
-      "photos": "Фото"
+      "photos": "Фото",
+      "audio": "Аудіо"
     },
     "uploadSheet": {
       "subtitle": "Оберіть джерело",

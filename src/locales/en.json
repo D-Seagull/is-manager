@@ -153,7 +153,8 @@
       "all": "All",
       "documents": "Documents",
       "files": "Files",
-      "photos": "Photos"
+      "photos": "Photos",
+      "audio": "Audio"
     },
     "uploadSheet": {
       "subtitle": "Choose source",

@@ -25,6 +25,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import EmojiPicker from 'rn-emoji-keyboard';
 
+import { AudioDocRow } from '@/components/audio-doc-row';
 import { ChatBackground } from '@/components/chat-background';
 import { MessageActionsSheet, type MessageActions } from '@/components/message-actions-sheet';
 import { UserCardSheet } from '@/components/user-card-sheet';
@@ -412,7 +413,7 @@ export function TripChat({
         <View style={{ flex: 1 }} />
         <Pressable onPress={() => setDocsOpen(true)} hitSlop={6} style={({ pressed }) => [styles.folderBtn, { opacity: pressed ? 0.6 : 1 }]}>
           <Ionicons name="folder-outline" size={16} color={c.mutedForeground} />
-          <Text style={[styles.chatLabelText, { color: c.mutedForeground }]}>{documents.filter((d) => !d.deletedAt && d.signedUrl && d.fileType !== 'AUDIO').length}</Text>
+          <Text style={[styles.chatLabelText, { color: c.mutedForeground }]}>{documents.filter((d) => !d.deletedAt && d.signedUrl).length}</Text>
         </Pressable>
       </View>
 
@@ -629,7 +630,7 @@ export function TripChat({
       <TripDocsSheet
         visible={docsOpen}
         onClose={() => setDocsOpen(false)}
-        docs={documents.filter((d) => d.fileType !== 'AUDIO')}
+        docs={documents}
         onOpen={openDoc}
         onUpload={showAttachSheet}
         uploading={uploadDocs.isPending}
@@ -891,7 +892,7 @@ const AlbumBubble = memo(function AlbumBubble({ docs, isOwn, myId, onOpen, onLon
   );
 });
 
-type DocTab = 'ALL' | 'PHOTO' | 'DOCUMENT';
+type DocTab = 'ALL' | 'PHOTO' | 'DOCUMENT' | 'AUDIO';
 
 function TripDocsSheet({
   visible,
@@ -916,11 +917,15 @@ function TripDocsSheet({
   const live = docs.filter((d) => !d.deletedAt && d.signedUrl);
   const photos = live.filter((d) => d.fileType === 'PHOTO');
   const files = live.filter((d) => d.fileType === 'DOCUMENT');
-  const filtered = tab === 'ALL' ? live : tab === 'PHOTO' ? photos : files;
+  // Voice messages of the trip chat — they play right in the list.
+  const audios = live.filter((d) => d.fileType === 'AUDIO');
+  const filtered =
+    tab === 'ALL' ? live : tab === 'PHOTO' ? photos : tab === 'AUDIO' ? audios : files;
   const tabs: { key: DocTab; label: string; count: number }[] = [
     { key: 'ALL', label: t('documents.tabs.all', 'Усі'), count: live.length },
     { key: 'PHOTO', label: t('documents.tabs.photos', 'Фото'), count: photos.length },
     { key: 'DOCUMENT', label: t('documents.tabs.files', 'Файли'), count: files.length },
+    { key: 'AUDIO', label: t('documents.tabs.audio', 'Аудіо'), count: audios.length },
   ];
   return (
     <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
@@ -953,7 +958,9 @@ function TripDocsSheet({
             data={filtered}
             keyExtractor={(d) => d.id}
             contentContainerStyle={{ padding: Spacing.md, gap: Spacing.sm }}
-            renderItem={({ item }) => (
+            renderItem={({ item }) => item.fileType === 'AUDIO' ? (
+              <AudioDocRow doc={item} />
+            ) : (
               <Pressable onPress={() => onOpen(item)} style={[styles.docItem, { borderColor: c.border }]}>
                 {item.fileType === 'PHOTO' ? (
                   <Image source={{ uri: item.thumbUrl || item.signedUrl }} style={styles.docSheetThumb} />
@@ -981,7 +988,7 @@ const styles = StyleSheet.create({
   docsHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: Spacing.md, paddingBottom: Spacing.sm, borderBottomWidth: StyleSheet.hairlineWidth },
   docsTitle: { fontSize: 16, fontWeight: '700' },
   docsUpload: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center' },
-  docsTabs: { flexDirection: 'row', gap: Spacing.sm, paddingHorizontal: Spacing.md, paddingVertical: Spacing.sm },
+  docsTabs: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.sm, paddingHorizontal: Spacing.md, paddingVertical: Spacing.sm },
   docsTab: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: Radius.md },
   docItem: { flexDirection: 'row', alignItems: 'center', gap: Spacing.md, borderWidth: StyleSheet.hairlineWidth, borderRadius: 12, padding: Spacing.sm },
   docSheetThumb: { width: 44, height: 44, borderRadius: 8 },

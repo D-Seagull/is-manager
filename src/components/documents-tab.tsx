@@ -22,6 +22,7 @@ import { Colors, Radius, Spacing } from '@/constants/theme';
 import { bottomBarPadding } from '@/lib/insets';
 import { InsetFlatList } from '@/components/inset-list';
 import { PhotoGallery } from '@/components/photo-gallery';
+import { VoiceMessagePlayer } from '@/components/voice-message-player';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useDeleteDocument, useTruckDocuments, useUploadDocuments } from '@/hooks/use-documents';
 import { useTripsByTruck } from '@/hooks/use-trips';
@@ -200,6 +201,15 @@ export function DocumentsTab({ truckId }: { truckId: string }) {
           contentContainerStyle={{ padding: Spacing.md, gap: Spacing.sm }}
           renderItem={({ item }) => (
             <View style={[styles.row, { backgroundColor: c.card, borderColor: c.border }]}>
+              {item.fileType === 'AUDIO' ? (
+                // Voice message: plays right here, not in a viewer.
+                <View style={{ flex: 1, minWidth: 0 }}>
+                  <VoiceMessagePlayer uri={item.signedUrl} durationMs={item.durationMs} waveform={item.waveform} isOwn={false} />
+                  <Text style={[styles.fileMeta, { color: c.mutedForeground, paddingHorizontal: 12 }]} numberOfLines={1}>
+                    {[formatDate(item.createdAt), item.trip?.orderNumber ? `#${item.trip.orderNumber}` : null, fullName(item.uploader) || null].filter(Boolean).join(' · ')}
+                  </Text>
+                </View>
+              ) : (
               <Pressable onPress={() => openDoc(item)} style={styles.rowMain}>
                 {item.fileType === 'PHOTO' ? (
                   <Image source={{ uri: item.thumbUrl || item.signedUrl }} style={styles.thumb} />
@@ -215,6 +225,7 @@ export function DocumentsTab({ truckId }: { truckId: string }) {
                   </Text>
                 </View>
               </Pressable>
+              )}
               <Pressable onPress={() => confirmDelete(item)} hitSlop={8} style={styles.delBtn}>
                 <Ionicons name="trash-outline" size={17} color={c.destructive} />
               </Pressable>
