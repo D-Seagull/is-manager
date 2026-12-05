@@ -6,9 +6,7 @@ import { useTranslation } from 'react-i18next';
 import {
   ActivityIndicator,
   Alert,
-  KeyboardAvoidingView,
   Modal,
-  Platform,
   Pressable,
   // eslint-disable-next-line no-restricted-imports -- height-capped driver picker inside a sheet
   ScrollView,
@@ -21,7 +19,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Colors, Radius, Spacing } from '@/constants/theme';
 import { bottomBarPadding } from '@/lib/insets';
-import { InsetScrollView } from '@/components/inset-list';
+import { InsetKeyboardScrollView } from '@/components/inset-list';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useCompanyUsers } from '@/hooks/use-company-users';
 import {
@@ -387,7 +385,7 @@ export function TripForm({
 
   return (
     <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
-      <KeyboardAvoidingView style={{ flex: 1, backgroundColor: c.background }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <View style={{ flex: 1, backgroundColor: c.background }}>
         <View style={[styles.header, { backgroundColor: c.card, borderBottomColor: c.border, paddingTop: insets.top + Spacing.xs }]}>
           <Pressable onPress={onClose} hitSlop={10} style={{ padding: 4 }}>
             <Ionicons name="close" size={24} color={c.foreground} />
@@ -400,7 +398,8 @@ export function TripForm({
           </Pressable>
         </View>
 
-        <InsetScrollView key={formKey} bottomGap={Spacing.xl} insetIOS contentContainerStyle={{ padding: Spacing.md, gap: Spacing.lg }} keyboardShouldPersistTaps="handled">
+        {/* Keeps the focused field (address, ref, notes…) above the keyboard. */}
+        <InsetKeyboardScrollView key={formKey} bottomGap={Spacing.xl} insetIOS contentContainerStyle={{ padding: Spacing.md, gap: Spacing.lg }}>
           {/* Driver */}
           <Field label={t('truckPanel.newTrip.driverLabel', 'Водій')} c={c}>
             <Pressable onPress={() => setDriverPickerOpen(true)} style={[styles.input, styles.row, { backgroundColor: c.card, borderColor: c.border }]}>
@@ -479,8 +478,8 @@ export function TripForm({
               </Text>
             </Pressable>
           ) : null}
-        </InsetScrollView>
-      </KeyboardAvoidingView>
+        </InsetKeyboardScrollView>
+      </View>
 
       {/* Driver picker */}
       <Modal transparent visible={driverPickerOpen} animationType="fade" onRequestClose={() => setDriverPickerOpen(false)}>
