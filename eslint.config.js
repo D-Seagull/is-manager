@@ -25,6 +25,11 @@ module.exports = defineConfig([
           ],
         },
       ],
+      // New in eslint-config-expo 58 (react-hooks 7, React Compiler rules).
+      // Existing code resets state in effects / reads Date.now() in render on
+      // purpose and works; refactor later, keep them visible as warnings.
+      'react-hooks/set-state-in-effect': 'warn',
+      'react-hooks/purity': 'warn',
     },
   },
   {

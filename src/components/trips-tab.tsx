@@ -11,7 +11,6 @@ import {
   TextInput,
   View,
 } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { StatusDot } from '@/components/status-dot';
 import { TRIP_STATUSES, TRIP_STATUS_COLORS } from '@/constants/trip-status';

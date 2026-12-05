@@ -50,9 +50,10 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
 
 export function useThemeMode(): ThemeContextValue {
   const ctx = useContext(ThemeContext);
+  // Called unconditionally (rules of hooks); only used by the fallback below.
+  const system = useSystemColorScheme();
   if (!ctx) {
     // Safe fallback if provider is missing — keeps tests usable.
-    const system = useSystemColorScheme();
     const resolved: ResolvedScheme = system === 'dark' ? 'dark' : 'light';
     return {
       mode: 'system',

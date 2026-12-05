@@ -101,7 +101,6 @@ export function TripChat({
   const { t } = useTranslation();
   const router = useRouter();
   const c = Colors[useColorScheme() ?? 'light'];
-  const insets = useSafeAreaInsets();
   // Safe-area pad when the keyboard is closed, small gap when it's open.
   const me = useUser();
   const myId = me?.id ?? '';

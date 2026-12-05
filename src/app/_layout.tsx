@@ -1,10 +1,10 @@
 import {
   DarkTheme,
   DefaultTheme,
+  Stack,
   ThemeProvider as NavThemeProvider,
 } from 'expo-router';
 import { focusManager, QueryClientProvider } from '@tanstack/react-query';
-import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { AppState, AppStateStatus, Platform, StyleSheet, View } from 'react-native';

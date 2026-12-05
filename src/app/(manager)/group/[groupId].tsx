@@ -82,7 +82,6 @@ import { AlbumGrid } from '@/components/album-grid';
 import { EDIT_WINDOW_MS } from '@/lib/constants';
 import { fullName } from '@/lib/format';
 import { formatDate, formatTime } from '@/lib/format-date';
-import { getSocket } from '@/lib/socket';
 import { useUser } from '@/store/auth';
 import { uploadErrorText } from '@/lib/upload-error';
 
