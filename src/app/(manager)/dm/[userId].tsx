@@ -540,7 +540,7 @@ export default function DmScreen() {
               <View style={{ paddingVertical: Spacing.md }}>
                 <ActivityIndicator size="small" color={c.mutedForeground} />
               </View>
-            ) : null
+            ) : undefined
           }
           renderItem={({ item }) =>
             item.kind === 'msg' ? (

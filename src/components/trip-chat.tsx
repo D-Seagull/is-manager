@@ -413,7 +413,7 @@ export function TripChat({
               <View style={{ paddingVertical: Spacing.md }}>
                 <ActivityIndicator size="small" color={c.mutedForeground} />
               </View>
-            ) : null
+            ) : undefined
           }
           // A far row isn't measured yet: jump near it, then retry.
           onScrollToIndexFailed={(info) => {
