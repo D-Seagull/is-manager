@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { fullName, initials } from "@/lib/format";
+import { formatStopWindow, fullName, initials } from "@/lib/format";
 
 describe("fullName", () => {
   it("joins first and last name", () => {
@@ -26,5 +26,21 @@ describe("initials", () => {
   });
   it("returns ? for a null user", () => {
     expect(initials(null)).toBe("?");
+  });
+});
+
+describe('formatStopWindow', () => {
+  it('date and hours', () => {
+    expect(formatStopWindow({ windowDate: '2026-08-14', windowStart: '08:00', windowEnd: '10:00' })).toBe('14.08 · 08:00–10:00');
+  });
+  it('a date without hours still shows the date', () => {
+    expect(formatStopWindow({ windowDate: '2026-08-14', windowStart: null, windowEnd: null })).toBe('14.08');
+    expect(formatStopWindow({ windowDate: '2026-08-14', windowStart: '00:00', windowEnd: '00:00' })).toBe('14.08');
+  });
+  it('hours without a date', () => {
+    expect(formatStopWindow({ windowDate: null, windowStart: '08:00', windowEnd: null })).toBe('08:00');
+  });
+  it('nothing when there is neither', () => {
+    expect(formatStopWindow({})).toBe('');
   });
 });
