@@ -3,7 +3,8 @@ import * as Clipboard from 'expo-clipboard';
 import { useIsFocused } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, Alert, KeyboardAvoidingView, Modal, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Alert, Modal, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { SectionHeader } from '@/components/section-header';
@@ -261,7 +262,7 @@ function CreateTruckModal({ visible, onClose }: { visible: boolean; onClose: () 
     >
       <KeyboardAvoidingView
         style={{ flex: 1, backgroundColor: c.background }}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        behavior="padding"
       >
         <View
           style={[

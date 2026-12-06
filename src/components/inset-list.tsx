@@ -3,6 +3,12 @@ import type { ReactElement } from 'react';
 // eslint-disable-next-line no-restricted-imports
 import { FlatList, ScrollView, type FlatListProps, type ScrollViewProps } from 'react-native';
 
+import {
+  KeyboardAwareScrollView,
+  type KeyboardAwareScrollViewProps,
+} from 'react-native-keyboard-controller';
+
+import { Spacing } from '@/constants/theme';
 import { useListBottomPadding } from '@/hooks/use-list-bottom-padding';
 
 interface InsetProps {
@@ -47,6 +53,30 @@ export function InsetScrollView({
   return (
     <ScrollView
       {...rest}
+      contentContainerStyle={[contentContainerStyle, { paddingBottom: pad }]}
+    />
+  );
+}
+
+/**
+ * A scroll form: like InsetScrollView, plus it keeps the focused input above
+ * the keyboard (scrolls it up on focus and while typing), on Android and iOS,
+ * inside a Modal too. Use it instead of KeyboardAvoidingView + ScrollView,
+ * which left the lower fields of long forms under the keyboard.
+ */
+export function InsetKeyboardScrollView({
+  bottomGap,
+  insetIOS,
+  contentContainerStyle,
+  bottomOffset = Spacing.lg,
+  ...rest
+}: KeyboardAwareScrollViewProps & InsetProps): ReactElement {
+  const pad = useListBottomPadding(bottomGap, { ios: insetIOS });
+  return (
+    <KeyboardAwareScrollView
+      keyboardShouldPersistTaps="handled"
+      {...rest}
+      bottomOffset={bottomOffset}
       contentContainerStyle={[contentContainerStyle, { paddingBottom: pad }]}
     />
   );

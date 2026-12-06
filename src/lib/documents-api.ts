@@ -80,7 +80,6 @@ export async function uploadDocuments(
       uri: f.uri,
       name: f.name,
       type: f.mimeType,
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
     } as any);
   }
   const { data } = await api.post<DriverDocument[]>('/documents/upload-many', fd, {

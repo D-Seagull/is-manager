@@ -1,12 +1,10 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   ActivityIndicator,
   Alert,
-  KeyboardAvoidingView,
-  Platform,
   Pressable,
   StyleSheet,
   Text,
@@ -16,7 +14,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Colors, Radius, Spacing } from '@/constants/theme';
-import { InsetScrollView } from '@/components/inset-list';
+import { InsetKeyboardScrollView } from '@/components/inset-list';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useCompany, useUpdateCompany } from '@/hooks/use-people';
 import { useUser } from '@/store/auth';
@@ -36,12 +34,17 @@ export default function SettingsScreen() {
   const [directorEmail, setDirectorEmail] = useState('');
   const [savedHint, setSavedHint] = useState(false);
 
-  useEffect(() => {
-    if (!company) return;
-    setAccountingEmail(company.accountingEmail ?? '');
-    setHrEmail(company.hrEmail ?? '');
-    setDirectorEmail(company.directorEmail ?? '');
-  }, [company]);
+  // Seed the fields from the company (first load and every refetch) — adjust
+  // state on prop change during render instead of in an effect.
+  const [syncedCompany, setSyncedCompany] = useState<typeof company>(undefined);
+  if (company !== syncedCompany) {
+    setSyncedCompany(company);
+    if (company) {
+      setAccountingEmail(company.accountingEmail ?? '');
+      setHrEmail(company.hrEmail ?? '');
+      setDirectorEmail(company.directorEmail ?? '');
+    }
+  }
 
   const dirty =
     company &&
@@ -82,8 +85,8 @@ export default function SettingsScreen() {
       ) : isLoading ? (
         <View style={styles.center}><ActivityIndicator color={c.primary} /></View>
       ) : (
-        <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-          <InsetScrollView bottomGap={Spacing.xl} insetIOS contentContainerStyle={{ padding: Spacing.md, gap: Spacing.lg }} keyboardShouldPersistTaps="handled">
+        <View style={{ flex: 1 }}>
+          <InsetKeyboardScrollView bottomGap={Spacing.xl} insetIOS contentContainerStyle={{ padding: Spacing.md, gap: Spacing.lg }} keyboardShouldPersistTaps="handled">
             {company?.name ? (
               <View style={[styles.card, { backgroundColor: c.card, borderColor: c.border }]}>
                 <Text style={{ fontSize: 12, color: c.mutedForeground }}>{t('settings.company.name', 'Компанія')}</Text>
@@ -104,8 +107,8 @@ export default function SettingsScreen() {
               </Pressable>
               {savedHint ? <Text style={{ color: c.primary, fontSize: 12, textAlign: 'center' }}>{t('settings.saved', 'Збережено')}</Text> : null}
             </View>
-          </InsetScrollView>
-        </KeyboardAvoidingView>
+          </InsetKeyboardScrollView>
+        </View>
       )}
     </View>
   );

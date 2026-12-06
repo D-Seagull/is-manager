@@ -3,7 +3,7 @@ import { Ionicons } from '@expo/vector-icons';
 import * as Clipboard from 'expo-clipboard';
 import * as DocumentPicker from 'expo-document-picker';
 import * as ImagePicker from 'expo-image-picker';
-import { memo, useCallback, useMemo, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   ActivityIndicator,
@@ -25,6 +25,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import EmojiPicker from 'rn-emoji-keyboard';
 
+import { AudioDocRow } from '@/components/audio-doc-row';
 import { ChatBackground } from '@/components/chat-background';
 import { MessageActionsSheet, type MessageActions } from '@/components/message-actions-sheet';
 import { UserCardSheet } from '@/components/user-card-sheet';
@@ -101,7 +102,6 @@ export function TripChat({
   const { t } = useTranslation();
   const router = useRouter();
   const c = Colors[useColorScheme() ?? 'light'];
-  const insets = useSafeAreaInsets();
   // Safe-area pad when the keyboard is closed, small gap when it's open.
   const me = useUser();
   const myId = me?.id ?? '';
@@ -151,20 +151,63 @@ export function TripChat({
 
   // Opened from a push: scroll to that message and flash it for a moment.
   const [highlightId, setHighlightId] = useState<string | null>(null);
-  const scrollToMessage = useCallback(
-    (id: string) => {
-      const index = data.findIndex(
+  const indexOfItem = useCallback(
+    (id: string) =>
+      data.findIndex(
         (it) =>
           it.data.id === id ||
           (it.kind === 'album' && it.docs.some((d) => d.id === id)),
-      );
+      ),
+    [data],
+  );
+  const scrollToMessage = useCallback(
+    (id: string) => {
+      const index = indexOfItem(id);
       if (index < 0) return;
       listRef.current?.scrollToIndex({ index, animated: true, viewPosition: 0.5 });
       setHighlightId(id);
       setTimeout(() => setHighlightId((h) => (h === id ? null : h)), 1500);
     },
-    [data],
+    [indexOfItem],
   );
+
+  // Tap on a quote → jump to the original. If it is older than the loaded
+  // history, pull older pages until it shows up (capped at 20 pages).
+  const pendingJumpRef = useRef<{ id: string; pages: number } | null>(null);
+  const [jumpTick, setJumpTick] = useState(0);
+  const { hasMore, loadingOlder, loadOlder } = chat;
+  const jumpToQuoted = (id: string) => {
+    if (indexOfItem(id) >= 0) {
+      scrollToMessage(id);
+      return;
+    }
+    if (!hasMore) return;
+    pendingJumpRef.current = { id, pages: 0 };
+    setJumpTick((n) => n + 1);
+  };
+  useEffect(() => {
+    const p = pendingJumpRef.current;
+    if (!p) return;
+    if (indexOfItem(p.id) >= 0) {
+      pendingJumpRef.current = null;
+      scrollToMessage(p.id);
+      return;
+    }
+    if (loadingOlder) return;
+    if (!hasMore || p.pages >= 20) {
+      pendingJumpRef.current = null;
+      return;
+    }
+    p.pages += 1;
+    void loadOlder();
+  }, [jumpTick, indexOfItem, hasMore, loadingOlder, loadOlder, scrollToMessage]);
+  // Stable prop for the memoised bubbles: always calls the latest closure.
+  const jumpRef = useRef(jumpToQuoted);
+  useEffect(() => {
+    jumpRef.current = jumpToQuoted;
+  });
+  const onReplyJump = useCallback((id: string) => jumpRef.current(id), []);
+
   useFocusMessage(
     focusMessageId,
     data,
@@ -370,7 +413,7 @@ export function TripChat({
         <View style={{ flex: 1 }} />
         <Pressable onPress={() => setDocsOpen(true)} hitSlop={6} style={({ pressed }) => [styles.folderBtn, { opacity: pressed ? 0.6 : 1 }]}>
           <Ionicons name="folder-outline" size={16} color={c.mutedForeground} />
-          <Text style={[styles.chatLabelText, { color: c.mutedForeground }]}>{documents.filter((d) => !d.deletedAt && d.signedUrl && d.fileType !== 'AUDIO').length}</Text>
+          <Text style={[styles.chatLabelText, { color: c.mutedForeground }]}>{documents.filter((d) => !d.deletedAt && d.signedUrl).length}</Text>
         </Pressable>
       </View>
 
@@ -413,7 +456,7 @@ export function TripChat({
               <View style={{ paddingVertical: Spacing.md }}>
                 <ActivityIndicator size="small" color={c.mutedForeground} />
               </View>
-            ) : null
+            ) : undefined
           }
           // A far row isn't measured yet: jump near it, then retry.
           onScrollToIndexFailed={(info) => {
@@ -448,6 +491,7 @@ export function TripChat({
                 myId={myId}
                 onLongPress={handleMsgLongPress}
                 onOpenUser={setCardUserId}
+                onReplyJump={onReplyJump}
                 docLabel={docLabel}
               />
             ) : item.kind === 'album' ? (
@@ -554,7 +598,7 @@ export function TripChat({
             onBlur={() => chat.notifyStopTyping()}
             placeholder={editing ? t('chat.editPlaceholder', 'Редагувати…') : t('chat.messagePlaceholder', 'Повідомлення…')}
             placeholderTextColor={c.mutedForeground}
-            style={[styles.input, { color: c.foreground, backgroundColor: c.muted }]}
+            style={[styles.input, !text && styles.inputEmpty, { color: c.foreground, backgroundColor: c.muted }]}
             multiline
           />
           </>
@@ -586,7 +630,7 @@ export function TripChat({
       <TripDocsSheet
         visible={docsOpen}
         onClose={() => setDocsOpen(false)}
-        docs={documents.filter((d) => d.fileType !== 'AUDIO')}
+        docs={documents}
         onOpen={openDoc}
         onUpload={showAttachSheet}
         uploading={uploadDocs.isPending}
@@ -670,7 +714,7 @@ function Banner({ kind, target, onCancel }: { kind: 'reply' | 'edit'; target: Re
   );
 }
 
-const MsgBubble = memo(function MsgBubble({ msg, isOwn, myId, onLongPress, onOpenUser, docLabel }: { msg: ChatMessage; isOwn: boolean; myId: string; onLongPress: (m: ChatMessage) => void; onOpenUser: (userId: string) => void; docLabel: (d: { fileName: string; batchId?: string | null; fileType?: string }) => string }) {
+const MsgBubble = memo(function MsgBubble({ msg, isOwn, myId, onLongPress, onOpenUser, onReplyJump, docLabel }: { msg: ChatMessage; isOwn: boolean; myId: string; onLongPress: (m: ChatMessage) => void; onOpenUser: (userId: string) => void; onReplyJump: (targetId: string) => void; docLabel: (d: { fileName: string; batchId?: string | null; fileType?: string }) => string }) {
   const { t } = useTranslation();
   const c = Colors[useColorScheme() ?? 'light'];
   const isDeleted = !!msg.deletedAt;
@@ -704,10 +748,10 @@ const MsgBubble = memo(function MsgBubble({ msg, isOwn, myId, onLongPress, onOpe
           style={[styles.bubble, isDeleted ? styles.bubbleDeleted : isOwn ? { backgroundColor: c.primary } : { backgroundColor: c.muted }]}
         >
           {!isDeleted && msg.replyTo && (
-            <MessageQuote senderName={fullName(msg.replyTo.sender)} content={msg.replyTo.content} isDeleted={!!msg.replyTo.deletedAt} variant={isOwn ? 'onPrimary' : 'default'} />
+            <MessageQuote senderName={fullName(msg.replyTo.sender)} content={msg.replyTo.content} isDeleted={!!msg.replyTo.deletedAt} onPress={() => onReplyJump(msg.replyTo!.id)} variant={isOwn ? 'onPrimary' : 'default'} />
           )}
           {!isDeleted && msg.replyToDocument && (
-            <MessageQuote kind="doc" senderName={fullName(msg.replyToDocument.uploader)} fileName={docLabel(msg.replyToDocument)} content="" isDeleted={!!msg.replyToDocument.deletedAt} variant={isOwn ? 'onPrimary' : 'default'} />
+            <MessageQuote kind="doc" senderName={fullName(msg.replyToDocument.uploader)} fileName={docLabel(msg.replyToDocument)} content="" isDeleted={!!msg.replyToDocument.deletedAt} onPress={() => onReplyJump(msg.replyToDocument!.id)} variant={isOwn ? 'onPrimary' : 'default'} />
           )}
           <LinkedText style={[styles.bubbleText, { color: isDeleted ? c.mutedForeground : isOwn ? c.primaryForeground : c.foreground, fontStyle: isDeleted ? 'italic' : 'normal', fontSize: isDeleted ? 12 : 14 }]}
           text={isDeleted ? t('common.messageDeleted', 'Повідомлення видалено') : msg.content}
@@ -848,7 +892,7 @@ const AlbumBubble = memo(function AlbumBubble({ docs, isOwn, myId, onOpen, onLon
   );
 });
 
-type DocTab = 'ALL' | 'PHOTO' | 'DOCUMENT';
+type DocTab = 'ALL' | 'PHOTO' | 'DOCUMENT' | 'AUDIO';
 
 function TripDocsSheet({
   visible,
@@ -873,11 +917,15 @@ function TripDocsSheet({
   const live = docs.filter((d) => !d.deletedAt && d.signedUrl);
   const photos = live.filter((d) => d.fileType === 'PHOTO');
   const files = live.filter((d) => d.fileType === 'DOCUMENT');
-  const filtered = tab === 'ALL' ? live : tab === 'PHOTO' ? photos : files;
+  // Voice messages of the trip chat — they play right in the list.
+  const audios = live.filter((d) => d.fileType === 'AUDIO');
+  const filtered =
+    tab === 'ALL' ? live : tab === 'PHOTO' ? photos : tab === 'AUDIO' ? audios : files;
   const tabs: { key: DocTab; label: string; count: number }[] = [
     { key: 'ALL', label: t('documents.tabs.all', 'Усі'), count: live.length },
     { key: 'PHOTO', label: t('documents.tabs.photos', 'Фото'), count: photos.length },
     { key: 'DOCUMENT', label: t('documents.tabs.files', 'Файли'), count: files.length },
+    { key: 'AUDIO', label: t('documents.tabs.audio', 'Аудіо'), count: audios.length },
   ];
   return (
     <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
@@ -910,7 +958,9 @@ function TripDocsSheet({
             data={filtered}
             keyExtractor={(d) => d.id}
             contentContainerStyle={{ padding: Spacing.md, gap: Spacing.sm }}
-            renderItem={({ item }) => (
+            renderItem={({ item }) => item.fileType === 'AUDIO' ? (
+              <AudioDocRow doc={item} />
+            ) : (
               <Pressable onPress={() => onOpen(item)} style={[styles.docItem, { borderColor: c.border }]}>
                 {item.fileType === 'PHOTO' ? (
                   <Image source={{ uri: item.thumbUrl || item.signedUrl }} style={styles.docSheetThumb} />
@@ -938,7 +988,7 @@ const styles = StyleSheet.create({
   docsHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: Spacing.md, paddingBottom: Spacing.sm, borderBottomWidth: StyleSheet.hairlineWidth },
   docsTitle: { fontSize: 16, fontWeight: '700' },
   docsUpload: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center' },
-  docsTabs: { flexDirection: 'row', gap: Spacing.sm, paddingHorizontal: Spacing.md, paddingVertical: Spacing.sm },
+  docsTabs: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.sm, paddingHorizontal: Spacing.md, paddingVertical: Spacing.sm },
   docsTab: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: Radius.md },
   docItem: { flexDirection: 'row', alignItems: 'center', gap: Spacing.md, borderWidth: StyleSheet.hairlineWidth, borderRadius: 12, padding: Spacing.sm },
   docSheetThumb: { width: 44, height: 44, borderRadius: 8 },
@@ -997,6 +1047,9 @@ const styles = StyleSheet.create({
   inactiveBar: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm, paddingHorizontal: Spacing.md, paddingTop: Spacing.md, borderTopWidth: StyleSheet.hairlineWidth },
   archiveBanner: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm, paddingHorizontal: Spacing.md, paddingVertical: Spacing.sm, borderBottomWidth: StyleSheet.hairlineWidth },
   iconBtn: { width: 38, height: 38, alignItems: 'center', justifyContent: 'center' },
+  // Android keeps a multiline input at its grown height after the text is
+  // cleared; an empty composer is pinned back to one line.
+  inputEmpty: { height: 38 },
   input: { flex: 1, minHeight: 38, maxHeight: 120, borderRadius: Radius.md, paddingHorizontal: Spacing.md, paddingVertical: 8, fontSize: 15 },
   sendBtn: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center' },
   viewerBackdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.92)', alignItems: 'center', justifyContent: 'center' },

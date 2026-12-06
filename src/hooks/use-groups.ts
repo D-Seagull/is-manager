@@ -6,13 +6,13 @@ import { getSocket } from '@/lib/socket';
 import { onOutboxDelivered, undeliveredItems, useOutboxItems } from '@/lib/outbox';
 import { useAuthStore } from '@/store/auth';
 
-// History page size — matches the backend default `take` for group messages.
-const GROUP_PAGE_SIZE = 50;
-
 import type {
   DocReplyPreviewLite,
   MessageReplyPreview,
 } from './use-direct-messages';
+
+// History page size — matches the backend default `take` for group messages.
+const GROUP_PAGE_SIZE = 50;
 
 // ─── Group entities ───────────────────────────────────────────────────────
 
@@ -300,9 +300,15 @@ export function useLoadOlderGroupMessages(groupId: string) {
   const [hasMore, setHasMore] = useState(true);
   const loadingRef = useRef(false);
 
-  useEffect(() => {
+  // Fresh pagination state whenever the group changes: state during render,
+  // the in-flight ref in an effect (refs can't be written in render).
+  const [pagedFor, setPagedFor] = useState(groupId);
+  if (groupId !== pagedFor) {
+    setPagedFor(groupId);
     setHasMore(true);
     setLoadingOlder(false);
+  }
+  useEffect(() => {
     loadingRef.current = false;
   }, [groupId]);
 

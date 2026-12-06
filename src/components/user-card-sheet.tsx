@@ -1,8 +1,9 @@
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
-import { type ReactNode } from 'react';
+import { type ReactNode, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   ActivityIndicator,
+  Linking,
   Modal,
   Pressable,
   StyleSheet,
@@ -11,6 +12,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { CallSheet } from '@/components/call-sheet';
 import { ChatAvatar } from '@/components/chat-avatar';
 import { StatusDot } from '@/components/status-dot';
 import { Colors, Radius, Spacing, type ThemeColors } from '@/constants/theme';
@@ -44,6 +46,7 @@ export function UserCardSheet({
   const c = Colors[useColorScheme() ?? 'light'];
   const insets = useSafeAreaInsets();
   const { data: person, isLoading } = useUserDetail(userId);
+  const [callOpen, setCallOpen] = useState(false);
 
   return (
     <Modal
@@ -91,10 +94,22 @@ export function UserCardSheet({
 
               <View style={styles.info}>
                 {person.phone ? (
-                  <Row icon="call-outline" label={t('login.phone', 'Телефон')} value={person.phone} c={c} />
+                  <Row
+                    icon="call-outline"
+                    label={t('login.phone', 'Телефон')}
+                    value={person.phone}
+                    c={c}
+                    onPress={() => setCallOpen(true)}
+                  />
                 ) : null}
                 {person.email ? (
-                  <Row icon="mail-outline" label={t('login.email', 'Email')} value={person.email} c={c} />
+                  <Row
+                    icon="mail-outline"
+                    label={t('login.email', 'Email')}
+                    value={person.email}
+                    c={c}
+                    onPress={() => void Linking.openURL(`mailto:${person.email}`).catch(() => {})}
+                  />
                 ) : null}
                 {person.language ? (
                   <Row
@@ -121,6 +136,14 @@ export function UserCardSheet({
                   />
                 ) : null}
               </View>
+              {person.phone ? (
+                <CallSheet
+                  visible={callOpen}
+                  phone={person.phone}
+                  name={fullName(person)}
+                  onClose={() => setCallOpen(false)}
+                />
+              ) : null}
             </>
           )}
         </Pressable>
@@ -135,21 +158,31 @@ function Row({
   label,
   value,
   c,
+  onPress,
 }: {
   icon?: keyof typeof Ionicons.glyphMap;
   iconNode?: ReactNode;
   label: string;
   value: string;
   c: ThemeColors;
+  /** Makes the row tappable (call, write an email) and tints the value. */
+  onPress?: () => void;
 }) {
   return (
-    <View style={styles.row}>
+    <Pressable
+      onPress={onPress}
+      disabled={!onPress}
+      style={({ pressed }) => [styles.row, { opacity: pressed ? 0.6 : 1 }]}
+    >
       {iconNode ?? <Ionicons name={icon ?? 'ellipse-outline'} size={16} color={c.mutedForeground} />}
       <Text style={{ color: c.mutedForeground, fontSize: 13, width: 84 }}>{label}</Text>
-      <Text style={{ flex: 1, color: c.foreground, fontSize: 14 }} numberOfLines={1}>
+      <Text
+        style={{ flex: 1, color: onPress ? c.primary : c.foreground, fontSize: 14 }}
+        numberOfLines={1}
+      >
         {value}
       </Text>
-    </View>
+    </Pressable>
   );
 }
 

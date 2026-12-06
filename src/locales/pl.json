@@ -155,7 +155,8 @@
       "all": "Wszystkie",
       "documents": "Dokumenty",
       "files": "Pliki",
-      "photos": "Zdjęcia"
+      "photos": "Zdjęcia",
+      "audio": "Audio"
     },
     "uploadSheet": {
       "subtitle": "Wybierz źródło",

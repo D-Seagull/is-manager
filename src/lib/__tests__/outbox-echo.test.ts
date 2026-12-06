@@ -1,5 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
+import { undeliveredItems, type OutboxItem } from '../outbox';
+
 // outbox.ts pulls in storage, the socket and the auth store; the dedupe helper
 // needs none of them.
 // diag-log (imported by outbox) reads its saved lines at import time, so the
@@ -13,8 +15,6 @@ vi.mock('@react-native-async-storage/async-storage', () => ({
 }));
 vi.mock('@/lib/socket', () => ({ getSocket: () => ({}) }));
 vi.mock('@/store/auth', () => ({ useAuthStore: { getState: () => ({}) } }));
-
-import { undeliveredItems, type OutboxItem } from '../outbox';
 
 const ME = 'me';
 const T0 = Date.parse('2026-11-25T10:00:00.000Z');

@@ -4,9 +4,7 @@ import { useTranslation } from 'react-i18next';
 import {
   ActivityIndicator,
   Alert,
-  KeyboardAvoidingView,
   Modal,
-  Platform,
   Pressable,
   // eslint-disable-next-line no-restricted-imports -- height-capped picker inside a sheet
   ScrollView,
@@ -15,12 +13,13 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Colors, Radius, Spacing } from '@/constants/theme';
 import { bottomBarPadding } from '@/lib/insets';
 import { CallSheet } from '@/components/call-sheet';
-import { InsetScrollView } from '@/components/inset-list';
+import { InsetKeyboardScrollView } from '@/components/inset-list';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useCompanyUsers } from '@/hooks/use-company-users';
 import {
@@ -104,7 +103,7 @@ export function InfoTab({ truck, activeTripId }: { truck: MyTruck; activeTripId?
   const managerName = fullName(truck.manager) || t('info.noManager', 'Без менеджера');
 
   return (
-    <InsetScrollView style={{ flex: 1, backgroundColor: c.background }} contentContainerStyle={{ padding: Spacing.md, gap: Spacing.md }} keyboardShouldPersistTaps="handled">
+    <InsetKeyboardScrollView style={{ flex: 1, backgroundColor: c.background }} contentContainerStyle={{ padding: Spacing.md, gap: Spacing.md }} keyboardShouldPersistTaps="handled">
       {/* Assignments */}
       <View style={[styles.card, { backgroundColor: c.card, borderColor: c.border }]}>
         <Row label={t('info.driver', 'Водій')} c={c}>
@@ -203,7 +202,7 @@ export function InfoTab({ truck, activeTripId }: { truck: MyTruck; activeTripId?
         sections={managerSections}
         onSelect={setManager}
       />
-    </InsetScrollView>
+    </InsetKeyboardScrollView>
   );
 }
 
@@ -257,7 +256,7 @@ function PickerModal({ visible, title, noneLabel, sections, selectedId, onSelect
   };
   return (
     <Modal transparent visible={visible} animationType="fade" onRequestClose={close}>
-      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
         <Pressable style={styles.backdrop} onPress={close}>
           <Pressable style={[styles.sheet, { backgroundColor: c.card, paddingBottom: bottomBarPadding(insets, Spacing.sm) + Spacing.lg }]} onPress={(e) => e.stopPropagation()}>
             <Text style={[styles.sheetTitle, { color: c.foreground }]}>{title}</Text>

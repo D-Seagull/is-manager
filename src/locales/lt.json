@@ -155,7 +155,8 @@
       "all": "Visi",
       "documents": "Dokumentai",
       "files": "Failai",
-      "photos": "Nuotraukos"
+      "photos": "Nuotraukos",
+      "audio": "Garso įrašai"
     },
     "uploadSheet": {
       "subtitle": "Pasirinkite šaltinį",

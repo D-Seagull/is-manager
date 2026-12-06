@@ -1,20 +1,18 @@
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
-import { useIsFocused } from 'expo-router';
-import { router } from 'expo-router';
+import { router, useIsFocused } from 'expo-router';
 import React, { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   ActivityIndicator,
   Alert,
-  KeyboardAvoidingView,
   Modal,
-  Platform,
   Pressable,
   StyleSheet,
   Text,
   TextInput,
   View,
 } from 'react-native';
+import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ChatAvatar } from '@/components/chat-avatar';
@@ -181,9 +179,12 @@ function CreateModal({ kind, visible, onClose }: { kind: 'driver' | 'manager'; v
   const [email, setEmail] = useState('');
   const [saving, setSaving] = useState(false);
 
-  useEffect(() => {
+  // Empty form every time the modal opens.
+  const [wasVisible, setWasVisible] = useState(visible);
+  if (visible !== wasVisible) {
+    setWasVisible(visible);
     if (visible) { setFirstName(''); setLastName(''); setPhone(''); setEmail(''); }
-  }, [visible]);
+  }
 
   const canSave = kind === 'driver' ? firstName.trim() && phone.trim() : email.trim() && phone.trim();
 
@@ -226,7 +227,7 @@ function CreateModal({ kind, visible, onClose }: { kind: 'driver' | 'manager'; v
 
   return (
     <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
-      <KeyboardAvoidingView style={{ flex: 1, backgroundColor: c.background }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <View style={{ flex: 1, backgroundColor: c.background }}>
         <View style={[styles.mHeader, { backgroundColor: c.card, borderBottomColor: c.border, paddingTop: insets.top + Spacing.xs }]}>
           <Pressable onPress={onClose} hitSlop={10} style={{ padding: 4 }}><Ionicons name="close" size={24} color={c.foreground} /></Pressable>
           <Text style={[styles.mTitle, { color: c.foreground }]}>
@@ -236,7 +237,7 @@ function CreateModal({ kind, visible, onClose }: { kind: 'driver' | 'manager'; v
             {saving ? <ActivityIndicator color={c.primary} /> : <Text style={{ color: canSave ? c.primary : c.mutedForeground, fontWeight: '700', fontSize: 15 }}>{t('common.save', 'Зберегти')}</Text>}
           </Pressable>
         </View>
-        <View style={{ padding: Spacing.md, gap: Spacing.md }}>
+        <KeyboardAwareScrollView keyboardShouldPersistTaps="handled" bottomOffset={Spacing.lg} contentContainerStyle={{ padding: Spacing.md, gap: Spacing.md, paddingBottom: bottomBarPadding(insets, Spacing.lg) }}>
           {kind === 'manager' && (
             <Input label={t('login.email', 'Email')} value={email} onChangeText={setEmail} c={c} keyboardType="email-address" autoCapitalize="none" placeholder="you@company.com" />
           )}
@@ -251,8 +252,8 @@ function CreateModal({ kind, visible, onClose }: { kind: 'driver' | 'manager'; v
               {t('drivers.transferNote', 'Якщо цей номер уже зареєстрований в іншій компанії, водій отримає SMS із запитом і з’явиться у вас лише після того, як погодиться.')}
             </Text>
           )}
-        </View>
-      </KeyboardAvoidingView>
+        </KeyboardAwareScrollView>
+      </View>
     </Modal>
   );
 }

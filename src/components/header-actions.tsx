@@ -8,15 +8,14 @@ import {
   Alert,
   Image,
   Keyboard,
-  KeyboardAvoidingView,
   Modal,
-  Platform,
   Pressable,
   StyleSheet,
   Text,
   TextInput,
   View,
 } from 'react-native';
+import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 
 import { Radius, Spacing, ThemeColors } from '@/constants/theme';
 import { useThemeMode } from '@/hooks/use-theme';
@@ -128,7 +127,7 @@ function BugReportButton({ colors: c }: { colors: ThemeColors }) {
       >
         <KeyboardAvoidingView
           style={styles.kav}
-          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+          behavior="padding"
         >
           <Pressable style={styles.backdrop} onPress={close}>
           <Pressable

@@ -10,6 +10,10 @@ import Constants from "expo-constants";
 const extra = (Constants.expoConfig?.extra ?? {}) as Record<string, unknown>;
 
 function readString(key: string, fallback: string): string {
+  // Dynamic on purpose: Expo inlines only static `process.env.EXPO_PUBLIC_X`,
+  // so in EAS builds this is undefined and the value comes from app.json
+  // `extra` — a local .env never leaks into a store build. Don't "fix" it.
+  // eslint-disable-next-line expo/no-dynamic-env-var
   const env = process.env[`EXPO_PUBLIC_${key}`];
   if (typeof env === "string" && env.length > 0) return env;
   const fromExtra = extra[key];

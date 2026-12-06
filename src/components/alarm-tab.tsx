@@ -1,6 +1,6 @@
 import DateTimePicker from '@react-native-community/datetimepicker';
 import { Ionicons } from '@expo/vector-icons';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   ActivityIndicator,
@@ -55,6 +55,13 @@ export function AlarmTab({ truck }: { truck: MyTruck }) {
   const [time, setTime] = useState<Date>(() => offsetDate(15));
   const [recurrence, setRecurrence] = useState<AlarmRecurrence>('NONE');
   const [pickerMode, setPickerMode] = useState<'date' | 'time' | null>(null);
+  // "Now" for greying out passed alarms — ticks every 30 s so a row fades
+  // when its time comes even if nothing else re-renders (render stays pure).
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const id = setInterval(() => setNow(Date.now()), 30_000);
+    return () => clearInterval(id);
+  }, []);
 
   const reset = () => {
     setTitle(truck.plate ?? '');
@@ -197,7 +204,7 @@ export function AlarmTab({ truck }: { truck: MyTruck }) {
             const isMine = a.targetUserId === user?.id;
             const canEdit = user?.id === a.createdById;
             const canDelete = canEdit || isMine;
-            const passed = a.isSent || new Date(a.time).getTime() < Date.now();
+            const passed = a.isSent || new Date(a.time).getTime() < now;
             return (
               <View key={a.id} style={[styles.alarmRow, { backgroundColor: c.card, borderColor: c.border, opacity: passed ? 0.5 : 1 }]}>
                 <View style={{ flex: 1, minWidth: 0 }}>

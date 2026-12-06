@@ -6,9 +6,7 @@ import { useTranslation } from 'react-i18next';
 import {
   ActivityIndicator,
   Alert,
-  KeyboardAvoidingView,
   Modal,
-  Platform,
   Pressable,
   // eslint-disable-next-line no-restricted-imports -- height-capped driver picker inside a sheet
   ScrollView,
@@ -21,7 +19,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Colors, Radius, Spacing } from '@/constants/theme';
 import { bottomBarPadding } from '@/lib/insets';
-import { InsetScrollView } from '@/components/inset-list';
+import { InsetKeyboardScrollView } from '@/components/inset-list';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useCompanyUsers } from '@/hooks/use-company-users';
 import {
@@ -90,6 +88,18 @@ const emptyStop = (type: StopType = 'LOADING'): StopRowData => ({
   windowStart: '08:00',
   windowEnd: '16:00',
 });
+
+/** Form rows for a trip being edited (or the two empty defaults). */
+function seedStops(trip: Trip | null | undefined): StopRowData[] {
+  // stops приходять із бекенду вже відсортовані за order (єдиний маршрут).
+  const rows = (trip?.stops ?? []).map((s): StopRowData => ({
+    type: s.type,
+    name: s.name ?? '',
+    address: s.address ?? '', ref: s.ref ?? '', coords: s.coords ?? '',
+    windowDate: s.windowDate ?? '', windowStart: s.windowStart ?? '', windowEnd: s.windowEnd ?? '',
+  }));
+  return rows.length ? rows : [emptyStop('LOADING'), emptyStop('UNLOADING')];
+}
 
 const stopTypeLabel = (type: StopType, t: TFunction) => {
   if (type === 'LOADING') return t('trip.stops.loading', 'Завантаження');
@@ -164,39 +174,46 @@ export function TripForm({
   // state (the order import box) start empty too.
   const [formKey, setFormKey] = useState(0);
 
-  // (Re)seed state when opening.
+  // (Re)seed state when opening (or when the trip / default driver changes
+  // while open) — adjust state during render instead of in an effect.
+  const [seededFor, setSeededFor] = useState<{
+    visible: boolean;
+    trip: Trip | null | undefined;
+    defaultDriverId: string | null | undefined;
+  } | null>(null);
+  if (
+    !seededFor ||
+    seededFor.visible !== visible ||
+    seededFor.trip !== trip ||
+    seededFor.defaultDriverId !== defaultDriverId
+  ) {
+    setSeededFor({ visible, trip, defaultDriverId });
+    if (visible) {
+      if (trip) {
+        setDriverId(trip.driver?.id ?? '');
+        setOrderNumber(trip.orderNumber ?? '');
+        setNotes(trip.notes ?? '');
+        setStops(seedStops(trip));
+        setTripName(trip.title ?? '');
+      } else {
+        setDriverId(defaultDriverId ?? '');
+        setTripName('');
+        setOrderNumber('');
+        setNotes('');
+        setStops(seedStops(null));
+      }
+      setFinance(emptyFinance());
+      setOrderSource(null);
+      setOrderWarnings([]);
+      setImportKey(null);
+    }
+  }
+  // The ref can't be written during render, so it follows in an effect:
+  // якщо назва збігається з автогенерованою — вважаємо авто (оновлюємо з адрес),
+  // інакше це ручна назва — зберігаємо як є.
   useEffect(() => {
     if (!visible) return;
-    if (trip) {
-      setDriverId(trip.driver?.id ?? '');
-      setOrderNumber(trip.orderNumber ?? '');
-      setNotes(trip.notes ?? '');
-      const toRow = (s: Trip['stops'][number]): StopRowData => ({
-        type: s.type,
-        name: s.name ?? '',
-        address: s.address ?? '', ref: s.ref ?? '', coords: s.coords ?? '',
-        windowDate: s.windowDate ?? '', windowStart: s.windowStart ?? '', windowEnd: s.windowEnd ?? '',
-      });
-      // stops приходять із бекенду вже відсортовані за order (єдиний маршрут).
-      const rows = (trip.stops ?? []).map(toRow);
-      const seeded = rows.length ? rows : [emptyStop('LOADING'), emptyStop('UNLOADING')];
-      setStops(seeded);
-      setTripName(trip.title ?? '');
-      // якщо назва збігається з автогенерованою — вважаємо авто (оновлюємо з адрес),
-      // інакше це ручна назва — зберігаємо як є.
-      isNameEdited.current = !!trip.title && trip.title !== deriveTripTitle(seeded);
-    } else {
-      setDriverId(defaultDriverId ?? '');
-      setTripName('');
-      setOrderNumber('');
-      setNotes('');
-      setStops([emptyStop('LOADING'), emptyStop('UNLOADING')]);
-      isNameEdited.current = false;
-    }
-    setFinance(emptyFinance());
-    setOrderSource(null);
-    setOrderWarnings([]);
-    setImportKey(null);
+    isNameEdited.current = !!trip?.title && trip.title !== deriveTripTitle(seedStops(trip));
   }, [visible, trip, defaultDriverId]);
 
   const applyOrderDraft = (draft: OrderDraft, source: OrderSourceInput) => {
@@ -368,7 +385,7 @@ export function TripForm({
 
   return (
     <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
-      <KeyboardAvoidingView style={{ flex: 1, backgroundColor: c.background }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <View style={{ flex: 1, backgroundColor: c.background }}>
         <View style={[styles.header, { backgroundColor: c.card, borderBottomColor: c.border, paddingTop: insets.top + Spacing.xs }]}>
           <Pressable onPress={onClose} hitSlop={10} style={{ padding: 4 }}>
             <Ionicons name="close" size={24} color={c.foreground} />
@@ -381,7 +398,8 @@ export function TripForm({
           </Pressable>
         </View>
 
-        <InsetScrollView key={formKey} bottomGap={Spacing.xl} insetIOS contentContainerStyle={{ padding: Spacing.md, gap: Spacing.lg }} keyboardShouldPersistTaps="handled">
+        {/* Keeps the focused field (address, ref, notes…) above the keyboard. */}
+        <InsetKeyboardScrollView key={formKey} bottomGap={Spacing.xl} insetIOS contentContainerStyle={{ padding: Spacing.md, gap: Spacing.lg }}>
           {/* Driver */}
           <Field label={t('truckPanel.newTrip.driverLabel', 'Водій')} c={c}>
             <Pressable onPress={() => setDriverPickerOpen(true)} style={[styles.input, styles.row, { backgroundColor: c.card, borderColor: c.border }]}>
@@ -460,8 +478,8 @@ export function TripForm({
               </Text>
             </Pressable>
           ) : null}
-        </InsetScrollView>
-      </KeyboardAvoidingView>
+        </InsetKeyboardScrollView>
+      </View>
 
       {/* Driver picker */}
       <Modal transparent visible={driverPickerOpen} animationType="fade" onRequestClose={() => setDriverPickerOpen(false)}>

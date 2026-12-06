@@ -38,6 +38,11 @@ const VACATION_PRESETS: { key: string; hours: number }[] = [
   { key: 'weeks2', hours: 336 },
 ];
 
+/** ISO time `hours` from now — for statusUntil, read when a status is tapped. */
+function hoursFromNowIso(hours: number): string {
+  return new Date(Date.now() + hours * 60 * 60 * 1000).toISOString();
+}
+
 /**
  * Reusable presence-status sheet — Online / Busy / Sleep ▶, with a
  * second sheet for sleep duration. Mounts the modals as the consumer
@@ -73,7 +78,7 @@ export function PresenceStatusSheet({
       const current = useAuthStore.getState().user;
       const statusUntil =
         status !== 'ONLINE' && hours
-          ? new Date(Date.now() + hours * 60 * 60 * 1000).toISOString()
+          ? hoursFromNowIso(hours)
           : null;
       if (current) {
         setUser({ ...current, status, statusUntil });

@@ -14,7 +14,7 @@ export function useAppStatePresence() {
     // Коли пішли у фон — щоб на поверненні знати, чи фон був довгим.
     let backgroundedAt = 0;
 
-    const emit = (state: AppStateStatus) => {
+    const emit = (state: string | null | undefined) => {
       const sock = getSocket();
       if (state === 'active') {
         // Після ДОВГОГО фону сокет часто «замерзає» (connected===true, але
