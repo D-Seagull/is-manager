@@ -1,3 +1,6 @@
+// Must run before any library touches InteractionManager (removed in RN 0.88).
+import '@/lib/interaction-manager-shim';
+
 import {
   DarkTheme,
   DefaultTheme,

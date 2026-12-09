@@ -1,3 +1,4 @@
+import { DocThumb, docThumbSource } from '@/components/doc-thumb';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import * as Clipboard from 'expo-clipboard';
@@ -10,7 +11,6 @@ import {
   Alert,
   // eslint-disable-next-line no-restricted-imports -- inverted chat timeline — the composer owns the bottom inset
   FlatList,
-  Image,
   Keyboard,
   Modal,
   NativeScrollEvent,
@@ -23,7 +23,7 @@ import {
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import EmojiPicker from 'rn-emoji-keyboard';
+import { EmojiPickerSheet } from '@/components/emoji-picker-sheet';
 
 import { AudioDocRow } from '@/components/audio-doc-row';
 import { ChatBackground } from '@/components/chat-background';
@@ -52,15 +52,24 @@ import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useClearChatNotifications } from '@/hooks/use-clear-chat-notifications';
 import { useComposerBottomPadding } from '@/hooks/use-composer-bottom-padding';
 import { ChatArchiveModal } from '@/components/chat-archive-modal';
-import { useTripDocuments, useUploadDocuments } from '@/hooks/use-documents';
+import { documentKeys, useTripDocuments, useUploadDocuments } from '@/hooks/use-documents';
 import { useTripChatArchive } from '@/hooks/use-trip-archive';
 import { useTrip } from '@/hooks/use-trip';
 import { ChatMessage, useTripChat } from '@/hooks/use-trip-chat';
 import { useFocusMessage } from '@/hooks/use-focus-message';
 import { openRemoteFile, readableFileName } from '@/lib/open-file';
 import { albumSizes, groupAlbums } from '@/lib/albums';
-import { compressPhotos, PICKER_QUALITY } from '@/lib/compress-photo';
-import { editPhotos } from '@/lib/photo-edit';
+import { compressPhotos, pickedPhotos, PICKER_QUALITY } from '@/lib/compress-photo';
+import { UploadOverlay } from '@/components/upload-overlay';
+import {
+  addToDocList,
+  isPendingDoc,
+  type LocalFile,
+  sendFiles,
+  stableKey,
+  useMergedUploads,
+} from '@/lib/upload-outbox';
+import { useQueryClient } from '@tanstack/react-query';
 import { EDIT_WINDOW_MS } from '@/lib/constants';
 import { DriverDocument } from '@/lib/documents-api';
 import { fullName } from '@/lib/format';
@@ -114,6 +123,10 @@ export function TripChat({
   useClearChatNotifications(tripId ? { tripId } : null, isFocused, chat.messages.length);
   const { data: trip } = useTrip(tripId);
   const { data: documents = [] } = useTripDocuments(tripId);
+  // Stored files + the ones still on their way from this phone.
+  const uploadConversation = `trip:${tripId}`;
+  const shownDocs = useMergedUploads(documents, uploadConversation, me?.id);
+  const queryClient = useQueryClient();
   const { data: archiveSessions = [] } = useTripChatArchive(tripId);
   const [archiveOpen, setArchiveOpen] = useState(false);
   const [docsOpen, setDocsOpen] = useState(false);
@@ -139,7 +152,7 @@ export function TripChat({
   const data = useMemo<TimelineItem[]>(() => {
     const items: TimelineItem[] = [
       ...chat.messages.map((m) => ({ kind: 'msg' as const, data: m, ts: new Date(m.createdAt).getTime() })),
-      ...groupAlbums(documents).map((g): TimelineItem => {
+      ...groupAlbums(shownDocs).map((g): TimelineItem => {
         const ts = new Date(g[0].createdAt).getTime();
         return g.length > 1
           ? { kind: 'album', data: g[0], docs: g, ts }
@@ -147,7 +160,7 @@ export function TripChat({
       }),
     ];
     return items.sort((a, b) => b.ts - a.ts);
-  }, [chat.messages, documents]);
+  }, [chat.messages, shownDocs]);
 
   // Opened from a push: scroll to that message and flash it for a moment.
   const [highlightId, setHighlightId] = useState<string | null>(null);
@@ -276,26 +289,56 @@ export function TripChat({
   // Voice message: recorded in the composer, sent at once as its own bubble.
   // A hook, so it stays above the `!tripId` early return (the hook count must
   // not change when the trip id arrives — that crashed the chat on open).
-  const sendVoice = async (
-    file: VoiceFile,
-    durationMs: number,
-    waveform: string | null,
-  ) => {
-    if (!tripId) return;
-    try {
-      await uploadDocs.mutateAsync({
-        tripId,
-        files: [{ uri: file.uri, name: file.name, mimeType: file.mimeType }],
-        durationMs,
-        waveform,
-      });
-      listRef.current?.scrollToOffset({ offset: 0, animated: true });
-    } catch (e) {
-      Alert.alert(t('documents.uploadFailed', 'Помилка завантаження'), uploadErrorText(e, t));
-    }
+  // Files show in the chat at once and upload in the background
+  // (lib/upload-outbox); `prepare` (photo compression) runs inside the job.
+  const sendDocs = (input: {
+    files: LocalFile[];
+    prepare?: () => Promise<LocalFile[]>;
+    durationMs?: number | null;
+    waveform?: string | null;
+  }) => {
+    if (!me || !tripId) return;
+    const id = tripId;
+    sendFiles<DriverDocument>({
+      conversation: uploadConversation,
+      files: input.files,
+      prepare: input.prepare,
+      meId: me.id,
+      serverDocs: documents,
+      durationMs: input.durationMs,
+      waveform: input.waveform,
+      extra: {
+        tripId: id,
+        fileUrl: '',
+        uploader: { id: me.id, firstName: me.firstName, lastName: me.lastName ?? null, role: me.role },
+      },
+      upload: (files, onProgress) =>
+        uploadDocs.mutateAsync({
+          tripId: id,
+          files,
+          durationMs: input.durationMs,
+          waveform: input.waveform,
+          onProgress,
+        }),
+      onSent: (real) =>
+        queryClient.setQueryData<DriverDocument[]>(documentKeys.trip(id), (old) =>
+          addToDocList(old, real),
+        ),
+      onError: (e) =>
+        Alert.alert(t('documents.uploadFailed', 'Помилка завантаження'), uploadErrorText(e, t)),
+    });
+    listRef.current?.scrollToOffset({ offset: 0, animated: true });
+  };
+
+  const sendVoice = (file: VoiceFile, durationMs: number, waveform: string | null) => {
+    sendDocs({
+      files: [{ uri: file.uri, name: file.name, mimeType: file.mimeType }],
+      durationMs,
+      waveform,
+    });
   };
   const voice = useVoiceRecorder(
-    (file, durationMs, waveform) => void sendVoice(file, durationMs, waveform),
+    (file, durationMs, waveform) => sendVoice(file, durationMs, waveform),
   );
 
   if (!tripId) {
@@ -327,31 +370,26 @@ export function TripChat({
   }
 
   const pickAndUpload = async (source: 'camera' | 'gallery' | 'document') => {
-    let files: { uri: string; name: string; mimeType: string }[] = [];
     try {
       if (source === 'camera') {
         const perm = await ImagePicker.requestCameraPermissionsAsync();
         if (!perm.granted) return;
         const r = await ImagePicker.launchCameraAsync({ quality: PICKER_QUALITY });
         if (r.canceled) return;
-        const edited = await editPhotos(r.assets);
-        if (!edited) return;
-        files = await compressPhotos(edited);
+        sendDocs({ files: pickedPhotos(r.assets), prepare: () => compressPhotos(r.assets) });
       } else if (source === 'gallery') {
         const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
         if (!perm.granted) return;
         const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsMultipleSelection: true, quality: PICKER_QUALITY });
         if (r.canceled) return;
-        const edited = await editPhotos(r.assets);
-        if (!edited) return;
-        files = await compressPhotos(edited);
+        sendDocs({ files: pickedPhotos(r.assets), prepare: () => compressPhotos(r.assets) });
       } else {
         const r = await DocumentPicker.getDocumentAsync({ multiple: true, copyToCacheDirectory: true, type: '*/*' });
         if (r.canceled) return;
-        files = r.assets.map((a) => ({ uri: a.uri, name: readableFileName(a.name), mimeType: a.mimeType ?? 'application/octet-stream' }));
+        sendDocs({
+          files: r.assets.map((a) => ({ uri: a.uri, name: readableFileName(a.name), mimeType: a.mimeType ?? 'application/octet-stream' })),
+        });
       }
-      if (files.length === 0) return;
-      await uploadDocs.mutateAsync({ tripId, files });
     } catch (e) {
       Alert.alert(t('documents.uploadFailed', 'Помилка завантаження'), uploadErrorText(e, t));
     }
@@ -436,7 +474,8 @@ export function TripChat({
         <FlatList
           ref={listRef}
           data={data}
-          keyExtractor={(it) => `${it.kind}:${it.data.id}`}
+          // stableKey: a sent file keeps its key when swapped for the stored one.
+          keyExtractor={(it) => `${it.kind}:${stableKey(it.data.id)}`}
           initialNumToRender={12}
           maxToRenderPerBatch={10}
           windowSize={11}
@@ -581,10 +620,10 @@ export function TripChat({
         <>
           {!editing && (
             <>
-              <Pressable onPress={showAttachSheet} disabled={uploadDocs.isPending} hitSlop={6} style={({ pressed }) => [styles.iconBtn, { opacity: pressed || uploadDocs.isPending ? 0.5 : 1 }]}>
-                {uploadDocs.isPending ? <ActivityIndicator size="small" color={c.mutedForeground} /> : <Ionicons name="attach" size={24} color={c.mutedForeground} />}
+              <Pressable onPress={showAttachSheet} hitSlop={6} style={({ pressed }) => [styles.iconBtn, { opacity: pressed ? 0.5 : 1 }]}>
+                <Ionicons name="attach" size={24} color={c.mutedForeground} />
               </Pressable>
-              <Pressable onPress={() => void pickAndUpload('camera')} disabled={uploadDocs.isPending} hitSlop={6} style={({ pressed }) => [styles.iconBtn, { opacity: pressed || uploadDocs.isPending ? 0.5 : 1 }]}>
+              <Pressable onPress={() => void pickAndUpload('camera')} hitSlop={6} style={({ pressed }) => [styles.iconBtn, { opacity: pressed ? 0.5 : 1 }]}>
                 <Ionicons name="camera-outline" size={24} color={c.mutedForeground} />
               </Pressable>
             </>
@@ -615,7 +654,6 @@ export function TripChat({
             onHoldStart={() => void voice.startHold()}
             onHoldEnd={voice.endHold}
             recording={voice.recording}
-            disabled={uploadDocs.isPending}
           />
         ) : (
         <Pressable onPress={handleSend} disabled={!text.trim()} style={({ pressed }) => [styles.sendBtn, { backgroundColor: c.primary, opacity: pressed ? 0.7 : text.trim() ? 1 : 0.4 }]}>
@@ -625,7 +663,7 @@ export function TripChat({
         </View>
       )}
 
-      <EmojiPicker open={emojiOpen} onClose={() => setEmojiOpen(false)} onEmojiSelected={(e) => setText((prev) => prev + e.emoji)} />
+      <EmojiPickerSheet open={emojiOpen} onClose={() => setEmojiOpen(false)} onEmojiSelected={(e) => setText((prev) => prev + e.emoji)} />
 
       {tripId ? (
         <ChatArchiveModal visible={archiveOpen} onClose={() => setArchiveOpen(false)} tripId={tripId} myId={myId} />
@@ -795,7 +833,9 @@ const DocBubble = memo(function DocBubble({ doc, isOwn, myId, onOpen, onLongPres
   const isAudio = doc.fileType === 'AUDIO';
   const time = formatTime(doc.createdAt, { hour: '2-digit', minute: '2-digit' });
   const senderName = fullName(doc.uploader) || doc.uploader?.role || '';
-  const sidekick = (
+  // Still on its way from this phone (lib/upload-outbox): no actions yet.
+  const pending = isPendingDoc(doc);
+  const sidekick = pending ? null : (
     <MessageReactionsCluster type="TRIP_DOC" targetId={doc.id} reactions={doc.reactions ?? []} currentUserId={myId} />
   );
 
@@ -804,23 +844,25 @@ const DocBubble = memo(function DocBubble({ doc, isOwn, myId, onOpen, onLongPres
       {!isOwn && <Text style={[styles.senderName, { color: c.primary }]} numberOfLines={1}>{senderName}</Text>}
       <View style={[styles.bubbleRow, styles.bubbleRowDoc]}>
         {isOwn && sidekick}
-        <Pressable onPress={isAudio ? undefined : () => onOpen(doc)} onLongPress={() => onLongPress(doc)} delayLongPress={400} style={[styles.docBubble, { backgroundColor: isOwn ? c.primary : c.muted }]}>
+        <Pressable onPress={isAudio || pending ? undefined : () => onOpen(doc)} onLongPress={pending ? undefined : () => onLongPress(doc)} delayLongPress={400} style={[styles.docBubble, { backgroundColor: isOwn ? c.primary : c.muted }]}>
           {isAudio ? (
             <VoiceMessagePlayer uri={doc.signedUrl} durationMs={doc.durationMs} waveform={doc.waveform} isOwn={isOwn} />
           ) : isPhoto ? (
-            <Image source={{ uri: doc.thumbUrl || doc.signedUrl }} style={styles.docThumb} />
+            <DocThumb doc={doc} style={styles.docThumb} />
           ) : (
             <View style={styles.docFileRow}>
               <Ionicons name="document-text" size={22} color={isOwn ? c.primaryForeground : c.foreground} />
               <Text style={[styles.docFileName, { color: isOwn ? c.primaryForeground : c.foreground }]} numberOfLines={2}>{doc.fileName}</Text>
             </View>
           )}
+          <UploadOverlay doc={doc} />
         </Pressable>
         {!isOwn && sidekick}
       </View>
       <View style={[styles.meta, isOwn && styles.metaOwn]}>
         <Text style={[styles.metaText, { color: c.mutedForeground }]}>{time}</Text>
-        {isOwn && (
+        {isOwn && pending && <Ionicons name="time-outline" size={12} color={c.mutedForeground} />}
+        {isOwn && !pending && (
           <Text style={[styles.metaText, { color: doc.isRead ? c.primary : c.mutedForeground }]}>
             {doc.isRead ? '✓✓' : '✓'}
           </Text>
@@ -848,8 +890,10 @@ const AlbumBubble = memo(function AlbumBubble({ docs, isOwn, myId, onOpen, onLon
   const time = formatTime(lead.createdAt, { hour: '2-digit', minute: '2-digit' });
   const senderName = fullName(lead.uploader) || lead.uploader?.role || '';
   const fg = isOwn ? c.primaryForeground : c.foreground;
-  const press = () => onLongPress(lead);
-  const sidekick = live.length === 0 ? null : (
+  // Still on its way from this phone (lib/upload-outbox): no actions yet.
+  const pending = isPendingDoc(lead);
+  const press = pending ? () => {} : () => onLongPress(lead);
+  const sidekick = live.length === 0 || pending ? null : (
     <MessageReactionsCluster type="TRIP_DOC" targetId={lead.id} reactions={lead.reactions ?? []} currentUserId={myId} />
   );
 
@@ -866,15 +910,16 @@ const AlbumBubble = memo(function AlbumBubble({ docs, isOwn, myId, onOpen, onLon
           ) : (
             <>
               <AlbumGrid
-                photos={photos.map((p) => ({ id: p.id, uri: p.thumbUrl || p.signedUrl }))}
+                photos={photos.map((p) => ({ id: p.id, source: docThumbSource(p) }))}
                 onOpen={(id) => {
+                  if (pending) return;
                   const p = photos.find((x) => x.id === id);
                   if (p) onOpen(p);
                 }}
                 onLongPress={press}
               />
               {files.map((d) => (
-                <Pressable key={d.id} onPress={() => onOpen(d)} onLongPress={press} delayLongPress={400} style={styles.docFileRow}>
+                <Pressable key={d.id} onPress={pending ? undefined : () => onOpen(d)} onLongPress={press} delayLongPress={400} style={styles.docFileRow}>
                   <Ionicons name="document-text" size={22} color={fg} />
                   <Text style={[styles.docFileName, { color: fg }]} numberOfLines={2}>{d.fileName}</Text>
                 </Pressable>
@@ -886,6 +931,7 @@ const AlbumBubble = memo(function AlbumBubble({ docs, isOwn, myId, onOpen, onLon
               )}
             </>
           )}
+          <UploadOverlay doc={lead} />
         </View>
         {!isOwn && sidekick}
       </View>
@@ -967,7 +1013,7 @@ function TripDocsSheet({
             ) : (
               <Pressable onPress={() => onOpen(item)} style={[styles.docItem, { borderColor: c.border }]}>
                 {item.fileType === 'PHOTO' ? (
-                  <Image source={{ uri: item.thumbUrl || item.signedUrl }} style={styles.docSheetThumb} />
+                  <DocThumb doc={item} style={styles.docSheetThumb} />
                 ) : (
                   <View style={[styles.docSheetThumb, styles.docSheetThumbFile, { backgroundColor: c.muted }]}>
                     <Ionicons name="document-text-outline" size={22} color={c.mutedForeground} />
