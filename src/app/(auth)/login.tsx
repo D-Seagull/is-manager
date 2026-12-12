@@ -19,6 +19,7 @@ import { BrandLogo } from '@/components/brand-logo';
 import { Colors, Radius, Spacing } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useAuthStore } from '@/store/auth';
+import { apiErrorMessage } from '@/lib/api-error';
 
 // Remembered login email. '' = user unticked "remember me"; null = first launch.
 // The session itself already survives restarts (refresh token in SecureStore),
@@ -70,7 +71,7 @@ export default function LoginScreen() {
         } else if (ax?.code === 'ECONNABORTED' || !ax?.response) {
           setError(t('login.networkError', 'Немає зв’язку із сервером. Спробуйте ще раз.'));
         } else {
-          setError(ax?.response?.data?.message ?? t('login.genericError', 'Помилка входу'));
+          setError(apiErrorMessage(err, t('login.genericError', 'Помилка входу')));
         }
       }
     } finally {

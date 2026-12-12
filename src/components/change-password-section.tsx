@@ -7,6 +7,7 @@ import { Radius, Spacing, ThemeColors } from '@/constants/theme';
 import { changePassword } from '@/lib/auth-api';
 import { checkNewPassword } from '@/lib/password-policy';
 import { useAuthStore } from '@/store/auth';
+import { apiErrorMessage } from '@/lib/api-error';
 
 /**
  * Change password (mirrors the web account page). The server checks the
@@ -41,8 +42,7 @@ export function ChangePasswordSection({ colors: c }: { colors: ThemeColors }) {
       setOpen(false);
       Alert.alert('', t('settings.password.success'));
     } catch (err: any) {
-      const msg = err?.response?.data?.message;
-      setError(msg ? (Array.isArray(msg) ? msg[0] : String(msg)) : t('settings.password.errorGeneric'));
+      setError(apiErrorMessage(err, t('settings.password.errorGeneric')));
     } finally {
       setBusy(false);
     }
