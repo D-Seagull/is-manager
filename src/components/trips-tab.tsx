@@ -25,6 +25,7 @@ import { formatDate } from '@/lib/format-date';
 import { fullName } from '@/lib/format';
 import { currentTrip } from '@/lib/trip-order';
 import { Trip } from '@/lib/types';
+import { apiErrorMessage } from '@/lib/api-error';
 
 type Variant = 'active' | 'queued' | 'done';
 
@@ -154,13 +155,8 @@ function TripRow({ trip, truckId, variant, onOpen }: { trip: Trip; truckId: stri
           onPress: () => {
             deleteTrip.mutate(trip.id, {
               onError: (e: any) => {
-                const msg =
-                  e?.response?.data?.message ??
-                  t('trips.deleteError', 'Не вдалося видалити рейс');
-                Alert.alert(
-                  t('trips.deleteError', 'Не вдалося видалити рейс'),
-                  Array.isArray(msg) ? msg[0] : String(msg),
-                );
+                const fallback = t('trips.deleteError', 'Не вдалося видалити рейс');
+                Alert.alert(fallback, apiErrorMessage(e, fallback));
               },
             });
           },

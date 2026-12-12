@@ -20,6 +20,7 @@ import { openRemoteFile } from '@/lib/open-file';
 import { fullName } from '@/lib/format';
 import { StopType, Trip } from '@/lib/types';
 import { useUser } from '@/store/auth';
+import { apiErrorMessage } from '@/lib/api-error';
 
 /** Планова дата завантаження — windowDate першого LOADING-стопу. */
 function loadingDate(trip: Trip): string | null {
@@ -153,12 +154,8 @@ function TripRow({ trip, c, t }: { trip: Trip; c: (typeof Colors)['light']; t: T
           onPress: () =>
             deleteTrip.mutate(trip.id, {
               onError: (e: any) => {
-                const msg =
-                  e?.response?.data?.message ?? t('trips.deleteError', 'Не вдалося видалити рейс');
-                Alert.alert(
-                  t('trips.deleteError', 'Не вдалося видалити рейс'),
-                  Array.isArray(msg) ? msg[0] : String(msg),
-                );
+                const fallback = t('trips.deleteError', 'Не вдалося видалити рейс');
+                Alert.alert(fallback, apiErrorMessage(e, fallback));
               },
             }),
         },

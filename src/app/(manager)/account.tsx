@@ -45,6 +45,7 @@ import { PRIVACY_URL, TERMS_URL } from '@/lib/config';
 import { useAlertPrefs } from '@/store/alert-prefs';
 import { useAuthStore, useUser } from '@/store/auth';
 import { uploadErrorText } from '@/lib/upload-error';
+import { apiErrorMessage } from '@/lib/api-error';
 
 // Keyed by UILocale — the UI-language preference, the only enum with German.
 const LANGUAGE_LABELS: Record<UILocale, string> = {
@@ -247,13 +248,8 @@ export default function AccountScreen() {
             } catch (err: any) {
               // The server refuses on one business rule (last admin standing) —
               // show its message rather than a generic failure.
-              const msg =
-                err?.response?.data?.message ??
-                t('settings.deleteAccountConfirm.error', 'Не вдалося видалити акаунт');
-              Alert.alert(
-                t('settings.deleteAccountConfirm.error', 'Не вдалося видалити акаунт'),
-                Array.isArray(msg) ? msg[0] : String(msg),
-              );
+              const fallback = t('settings.deleteAccountConfirm.error', 'Не вдалося видалити акаунт');
+              Alert.alert(fallback, apiErrorMessage(err, fallback));
               setDeletingAccount(false);
             }
           },
