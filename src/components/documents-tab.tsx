@@ -1,3 +1,4 @@
+import { DocThumb } from '@/components/doc-thumb';
 import { Ionicons } from '@expo/vector-icons';
 import * as DocumentPicker from 'expo-document-picker';
 import * as ImagePicker from 'expo-image-picker';
@@ -6,7 +7,6 @@ import { useTranslation } from 'react-i18next';
 import {
   ActivityIndicator,
   Alert,
-  Image,
   Modal,
   Pressable,
   // eslint-disable-next-line no-restricted-imports -- height-capped picker inside a sheet
@@ -29,7 +29,6 @@ import { useTripsByTruck } from '@/hooks/use-trips';
 import { openRemoteFile, readableFileName } from '@/lib/open-file';
 import { DriverDocument } from '@/lib/documents-api';
 import { compressPhotos, PICKER_QUALITY } from '@/lib/compress-photo';
-import { editPhotos } from '@/lib/photo-edit';
 import { fullName } from '@/lib/format';
 import { formatDate } from '@/lib/format-date';
 import { uploadErrorText } from '@/lib/upload-error';
@@ -92,17 +91,13 @@ export function DocumentsTab({ truckId }: { truckId: string }) {
         if (!perm.granted) return;
         const r = await ImagePicker.launchCameraAsync({ quality: PICKER_QUALITY });
         if (r.canceled) return;
-        const edited = await editPhotos(r.assets);
-        if (!edited) return;
-        files = await compressPhotos(edited);
+        files = await compressPhotos(r.assets);
       } else if (source === 'gallery') {
         const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
         if (!perm.granted) return;
         const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsMultipleSelection: true, quality: PICKER_QUALITY });
         if (r.canceled) return;
-        const edited = await editPhotos(r.assets);
-        if (!edited) return;
-        files = await compressPhotos(edited);
+        files = await compressPhotos(r.assets);
       } else {
         const r = await DocumentPicker.getDocumentAsync({ multiple: true, copyToCacheDirectory: true, type: '*/*' });
         if (r.canceled) return;
@@ -212,7 +207,7 @@ export function DocumentsTab({ truckId }: { truckId: string }) {
               ) : (
               <Pressable onPress={() => openDoc(item)} style={styles.rowMain}>
                 {item.fileType === 'PHOTO' ? (
-                  <Image source={{ uri: item.thumbUrl || item.signedUrl }} style={styles.thumb} />
+                  <DocThumb doc={item} style={styles.thumb} />
                 ) : (
                   <View style={[styles.thumb, styles.fileThumb, { backgroundColor: c.muted }]}>
                     <Ionicons name="document-text-outline" size={22} color={c.mutedForeground} />

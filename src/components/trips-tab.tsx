@@ -1,6 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   ActivityIndicator,
   Modal,
@@ -15,6 +16,7 @@ import {
 import { StatusDot } from '@/components/status-dot';
 import { TRIP_STATUSES, TRIP_STATUS_COLORS } from '@/constants/trip-status';
 import { Colors, Radius, Spacing } from '@/constants/theme';
+import { bottomBarPadding } from '@/lib/insets';
 import { InsetScrollView } from '@/components/inset-list';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useTripsByTruck, useUpdateTripStatus, useDeleteTrip } from '@/hooks/use-trips';
@@ -170,6 +172,8 @@ function TripRow({ trip, truckId, variant, onOpen }: { trip: Trip; truckId: stri
   const updateStatus = useUpdateTripStatus(truckId);
   const [stopsOpen, setStopsOpen] = useState(false);
   const [statusOpen, setStatusOpen] = useState(false);
+  // The picker Modal draws edge-to-edge on Android (RN 0.88): pad past the nav bar.
+  const insets = useSafeAreaInsets();
 
   const dotColor = variant === 'active' ? '#10B981' : variant === 'queued' ? '#F59E0B' : c.mutedForeground;
   const statusCol = TRIP_STATUS_COLORS[trip.status];
@@ -248,7 +252,7 @@ function TripRow({ trip, truckId, variant, onOpen }: { trip: Trip; truckId: stri
 
       <Modal transparent visible={statusOpen} animationType="fade" onRequestClose={() => setStatusOpen(false)}>
         <Pressable style={styles.backdrop} onPress={() => setStatusOpen(false)}>
-          <Pressable style={[styles.sheet, { backgroundColor: c.card }]} onPress={(e) => e.stopPropagation()}>
+          <Pressable style={[styles.sheet, { backgroundColor: c.card, paddingBottom: Math.max(Spacing.xl, bottomBarPadding(insets)) }]} onPress={(e) => e.stopPropagation()}>
             <Text style={[styles.sheetTitle, { color: c.foreground }]}>{t('tripStatus.pick', 'Статус рейсу')}</Text>
             {TRIP_STATUSES.map((st) => {
               const col = TRIP_STATUS_COLORS[st];

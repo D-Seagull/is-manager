@@ -1,9 +1,10 @@
+import { DocThumb } from '@/components/doc-thumb';
 import { Ionicons } from '@expo/vector-icons';
 import { router, useIsFocused } from 'expo-router';
 import type { TFunction } from 'i18next';
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, Alert, Image, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Alert, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { ChatAvatar } from '@/components/chat-avatar';
 import { PhotoGallery } from '@/components/photo-gallery';
@@ -253,7 +254,7 @@ function TripRow({ trip, c, t }: { trip: Trip; c: (typeof Colors)['light']; t: T
             live.map((d) => (
               <Pressable key={d.id} onPress={() => openDoc(d)} style={styles.docRow}>
                 {d.fileType === 'PHOTO' ? (
-                  <Image source={{ uri: d.thumbUrl || d.signedUrl }} style={styles.docThumb} />
+                  <DocThumb doc={d} style={styles.docThumb} />
                 ) : (
                   <Ionicons name="document-text-outline" size={16} color={c.primary} />
                 )}

@@ -2,7 +2,6 @@ import { useEffect } from 'react';
 import { Redirect, Stack } from 'expo-router';
 
 import { PushNoticeOverlay } from '@/components/push-notice-overlay';
-import { PhotoEditorHost } from '@/components/photo-editor';
 import { TripStatusBanner } from '@/components/trip-status-banner';
 import { useBugReportsSocketSync, useOnlineUsersSocketSync } from '@/hooks/use-admin';
 import { useAppSettingsSocketSync } from '@/hooks/use-app-settings';
@@ -81,7 +80,6 @@ export default function ManagerLayout() {
         <Stack.Screen name="truck/[truckId]" />
       </Stack>
       <PushNoticeOverlay />
-      <PhotoEditorHost />
       <TripStatusBanner />
     </>
   );

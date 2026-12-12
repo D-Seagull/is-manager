@@ -12,11 +12,12 @@ let onStatus: ((s: Status) => void) | null = null;
 const remove = vi.fn();
 const seekTo = vi.fn((_seconds: number) => Promise.resolve());
 const play = vi.fn();
+const pause = vi.fn();
 const addListener = vi.fn((_event: string, cb: (s: Status) => void) => {
   onStatus = cb;
   return { remove };
 });
-const createAudioPlayer = vi.fn((_asset?: unknown) => ({ seekTo, play, addListener }));
+const createAudioPlayer = vi.fn((_asset?: unknown) => ({ seekTo, play, pause, addListener }));
 
 vi.mock('expo-audio', () => ({ createAudioPlayer: (a: unknown) => createAudioPlayer(a) }));
 // Metro resolves require() of bundled assets; plain node has none.
@@ -32,6 +33,7 @@ describe('voice cues', () => {
     vi.useFakeTimers();
     seekTo.mockClear();
     play.mockClear();
+    pause.mockClear();
     remove.mockClear();
     onStatus = null;
   });
@@ -82,6 +84,26 @@ describe('voice cues', () => {
     expect(seekTo).toHaveBeenCalledWith(0);
     expect(play).toHaveBeenCalledTimes(2);
     expect(createAudioPlayer.mock.calls.length).toBeLessThanOrEqual(2);
+  });
+
+  // Android: a finished player stays in "play"; rewinding it without a
+  // pause raced play() and the stop cue was sometimes not heard.
+  it('pauses before rewinding, then plays — both cues', async () => {
+    const order = () =>
+      [pause, seekTo, play].map((f) => f.mock.invocationCallOrder[0]);
+    playVoiceStopCue();
+    await tick();
+    const [p1, s1, pl1] = order();
+    expect(p1).toBeLessThan(s1);
+    expect(s1).toBeLessThan(pl1);
+    pause.mockClear();
+    seekTo.mockClear();
+    play.mockClear();
+    void playVoiceStartCue();
+    await tick();
+    const [p2, s2, pl2] = order();
+    expect(p2).toBeLessThan(s2);
+    expect(s2).toBeLessThan(pl2);
   });
 
   it('keeps the recording flow alive when the player throws', async () => {

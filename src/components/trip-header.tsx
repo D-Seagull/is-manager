@@ -4,6 +4,7 @@ import * as Clipboard from 'expo-clipboard';
 import * as Linking from 'expo-linking';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   Modal,
   Pressable,
@@ -19,6 +20,7 @@ import { ReassignTruckModal } from '@/components/reassign-truck-modal';
 import { TripForm } from '@/components/trip-form';
 import { TRIP_STATUSES, TRIP_STATUS_COLORS } from '@/constants/trip-status';
 import { Colors, Radius, Spacing } from '@/constants/theme';
+import { bottomBarPadding } from '@/lib/insets';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useTrip } from '@/hooks/use-trip';
 import { useUpdateTripStatus } from '@/hooks/use-trips';
@@ -71,6 +73,8 @@ export function TripHeader({ tripId }: { tripId: string }) {
   const [editOpen, setEditOpen] = useState(false);
   const [reassignOpen, setReassignOpen] = useState(false);
   const [statusOpen, setStatusOpen] = useState(false);
+  // The picker Modal draws edge-to-edge on Android (RN 0.88): pad past the nav bar.
+  const insets = useSafeAreaInsets();
   const updateStatus = useUpdateTripStatus(trip?.truck?.id ?? '');
   const user = useUser();
 
@@ -139,7 +143,7 @@ export function TripHeader({ tripId }: { tripId: string }) {
       {/* Status picker */}
       <Modal transparent visible={statusOpen} animationType="fade" onRequestClose={() => setStatusOpen(false)}>
         <Pressable style={styles.backdrop} onPress={() => setStatusOpen(false)}>
-          <Pressable style={[styles.sheet, { backgroundColor: c.card }]} onPress={(e) => e.stopPropagation()}>
+          <Pressable style={[styles.sheet, { backgroundColor: c.card, paddingBottom: Math.max(Spacing.xl, bottomBarPadding(insets)) }]} onPress={(e) => e.stopPropagation()}>
             <Text style={[styles.sheetTitle, { color: c.foreground }]}>{t('tripStatus.pick', 'Статус рейсу')}</Text>
             {TRIP_STATUSES.map((st) => {
               const col = TRIP_STATUS_COLORS[st];
