@@ -3,7 +3,7 @@ import { router, useIsFocused, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
+import { KeyboardPaddingView } from '@/components/keyboard-padding-view';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AlarmTab } from '@/components/alarm-tab';
@@ -12,6 +12,10 @@ import { NotificationsBell } from '@/components/notifications-bell';
 import { InfoTab } from '@/components/info-tab';
 import { ScreenPlaceholder } from '@/components/screen-placeholder';
 import { TripChat } from '@/components/trip-chat';
+import { NoTripDm } from '@/components/no-trip-dm';
+import { useTripsByTruck } from '@/hooks/use-trips';
+import { lastFinishedTrip, noTripDmPeer } from '@/lib/no-trip';
+import { useUser } from '@/store/auth';
 import { TripForm } from '@/components/trip-form';
 import { TripsTab } from '@/components/trips-tab';
 import { Colors, Spacing } from '@/constants/theme';
@@ -68,6 +72,18 @@ export default function TruckDetailScreen() {
   // Back = up to the list the panel was opened from (My Trucks / Fleet /
   // Trips / person card), skipping trucks or chats stacked on top by a push
   // or the bell; opened from the Menu or cold → My Trucks.
+  // No trip to show → the driver DM takes the trip chat's place (the truck's
+  // trips, already loaded for the Trips tab, give the "last trip" line).
+  const chatTripId = selectedTripId ?? activeTripId;
+  const me = useUser();
+  const { data: truckTrips } = useTripsByTruck(truckId);
+  const dmPeerId = truckLoading
+    ? null
+    : noTripDmPeer({
+        hasTrip: !!chatTripId,
+        peerId: truck?.currentDriver?.id,
+        meId: me?.id,
+      });
   const goBack = useBackToSection('/(manager)/my-trucks' as never);
 
   return (
@@ -139,14 +155,20 @@ export default function TruckDetailScreen() {
         })}
       </View>
 
-      <KeyboardAvoidingView behavior="padding" keyboardVerticalOffset={0} style={styles.fill}>
+      <KeyboardPaddingView style={styles.fill}>
         <View style={styles.content}>
-          {tab === 'chat' ? (
+          {tab === 'chat' && dmPeerId ? (
+            <NoTripDm
+              peerId={dmPeerId}
+              peerRole="driver"
+              lastTrip={lastFinishedTrip(truckTrips)}
+              active={screenFocused}
+            />
+          ) : tab === 'chat' ? (
             <TripChat
-              tripId={selectedTripId ?? activeTripId}
+              tripId={chatTripId}
               isFocused={tab === 'chat' && screenFocused}
               loading={truckLoading}
-              driverId={truck?.currentDriver?.id}
               focusMessageId={typeof messageId === 'string' ? messageId : undefined}
             />
           ) : tab === 'trips' ? (
@@ -168,7 +190,7 @@ export default function TruckDetailScreen() {
             <TabContent tab={tab} />
           )}
         </View>
-      </KeyboardAvoidingView>
+      </KeyboardPaddingView>
 
       <TripForm
         truckId={truckId ?? ''}

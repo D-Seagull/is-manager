@@ -488,10 +488,15 @@
     "inactive": "You're no longer this trip's manager — the chat is read-only",
     "companyDeactivated": "Unfortunately, you can't use the app in full right now",
     "noTrip": {
-      "writeDriver": "Message the driver",
       "title": "No active trip",
       "subtitle": "The chat appears once a trip is assigned to the truck."
     }
+  },
+  "noTripChat": {
+    "label": "No trip",
+    "last": "Last: {{route}} · {{status}} {{date}}",
+    "delivered": "delivered",
+    "dmDriver": "personal chat with the driver"
   },
   "tripStatus": {
     "ASSIGNED": "Assigned",
