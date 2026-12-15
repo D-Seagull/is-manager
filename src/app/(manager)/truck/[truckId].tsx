@@ -12,6 +12,10 @@ import { NotificationsBell } from '@/components/notifications-bell';
 import { InfoTab } from '@/components/info-tab';
 import { ScreenPlaceholder } from '@/components/screen-placeholder';
 import { TripChat } from '@/components/trip-chat';
+import { NoTripDm } from '@/components/no-trip-dm';
+import { useTripsByTruck } from '@/hooks/use-trips';
+import { lastFinishedTrip, noTripDmPeer } from '@/lib/no-trip';
+import { useUser } from '@/store/auth';
 import { TripForm } from '@/components/trip-form';
 import { TripsTab } from '@/components/trips-tab';
 import { Colors, Spacing } from '@/constants/theme';
@@ -68,6 +72,18 @@ export default function TruckDetailScreen() {
   // Back = up to the list the panel was opened from (My Trucks / Fleet /
   // Trips / person card), skipping trucks or chats stacked on top by a push
   // or the bell; opened from the Menu or cold → My Trucks.
+  // No trip to show → the driver DM takes the trip chat's place (the truck's
+  // trips, already loaded for the Trips tab, give the "last trip" line).
+  const chatTripId = selectedTripId ?? activeTripId;
+  const me = useUser();
+  const { data: truckTrips } = useTripsByTruck(truckId);
+  const dmPeerId = truckLoading
+    ? null
+    : noTripDmPeer({
+        hasTrip: !!chatTripId,
+        peerId: truck?.currentDriver?.id,
+        meId: me?.id,
+      });
   const goBack = useBackToSection('/(manager)/my-trucks' as never);
 
   return (
@@ -141,12 +157,18 @@ export default function TruckDetailScreen() {
 
       <KeyboardPaddingView style={styles.fill}>
         <View style={styles.content}>
-          {tab === 'chat' ? (
+          {tab === 'chat' && dmPeerId ? (
+            <NoTripDm
+              peerId={dmPeerId}
+              peerRole="driver"
+              lastTrip={lastFinishedTrip(truckTrips)}
+              active={screenFocused}
+            />
+          ) : tab === 'chat' ? (
             <TripChat
-              tripId={selectedTripId ?? activeTripId}
+              tripId={chatTripId}
               isFocused={tab === 'chat' && screenFocused}
               loading={truckLoading}
-              driverId={truck?.currentDriver?.id}
               focusMessageId={typeof messageId === 'string' ? messageId : undefined}
             />
           ) : tab === 'trips' ? (
