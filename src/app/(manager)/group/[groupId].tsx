@@ -21,9 +21,9 @@ import {
 } from 'react-native';
 import { EmojiPickerSheet } from '@/components/emoji-picker-sheet';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-// Stable KeyboardAvoidingView for new arch + edge-to-edge (RN's built-in one
+// Stable keyboard avoider for new arch + edge-to-edge (RN's built-in one
 // lets the input jump). Requires <KeyboardProvider> in app/_layout.tsx.
-import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
+import { KeyboardPaddingView } from '@/components/keyboard-padding-view';
 
 import { AudioDocRow } from '@/components/audio-doc-row';
 import { ChatBackground } from '@/components/chat-background';
@@ -458,10 +458,7 @@ export default function GroupChatScreen() {
   const groupName = name || t('chat.groupFallback');
 
   return (
-    <KeyboardAvoidingView
-      behavior="padding"
-      keyboardVerticalOffset={0}
-      style={[styles.root, { backgroundColor: c.background }]}
+    <KeyboardPaddingView style={[styles.root, { backgroundColor: c.background }]}
     >
       <ChatBackground />
       {/* Header */}
@@ -819,7 +816,7 @@ export default function GroupChatScreen() {
         startIndex={galleryIndex}
         onClose={() => setGalleryIndex(null)}
       />
-    </KeyboardAvoidingView>
+    </KeyboardPaddingView>
   );
 }
 

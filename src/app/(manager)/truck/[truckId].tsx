@@ -3,7 +3,7 @@ import { router, useIsFocused, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
+import { KeyboardPaddingView } from '@/components/keyboard-padding-view';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AlarmTab } from '@/components/alarm-tab';
@@ -139,7 +139,7 @@ export default function TruckDetailScreen() {
         })}
       </View>
 
-      <KeyboardAvoidingView behavior="padding" keyboardVerticalOffset={0} style={styles.fill}>
+      <KeyboardPaddingView style={styles.fill}>
         <View style={styles.content}>
           {tab === 'chat' ? (
             <TripChat
@@ -168,7 +168,7 @@ export default function TruckDetailScreen() {
             <TabContent tab={tab} />
           )}
         </View>
-      </KeyboardAvoidingView>
+      </KeyboardPaddingView>
 
       <TripForm
         truckId={truckId ?? ''}
