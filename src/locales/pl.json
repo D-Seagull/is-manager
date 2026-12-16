@@ -581,8 +581,6 @@
   },
   "trucks": {
     "take": "Weź ciężarówkę",
-    "filterAll": "Wszyscy",
-    "filterNone": "Bez menedżera",
     "copyPlateDriver": "Kopiuj numer i kierowcę",
     "copied": "Skopiowano",
     "selectedCount": "Wybrano: {{count}}",
@@ -590,7 +588,7 @@
     "copySelected": "Kopiuj wybrane",
     "cancelSelection": "Anuluj",
     "release": "Zwolnij ciężarówkę",
-    "searchPlaceholder": "Szukaj po numerze lub kierowcy…",
+    "searchPlaceholder": "Szukaj po numerze, kierowcy, menedżerze, telefonie…",
     "addTruck": "Nowa ciężarówka",
     "createError": "Nie udało się dodać ciężarówki",
     "plate": "Numer rejestracyjny",

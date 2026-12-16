@@ -581,8 +581,6 @@
   },
   "trucks": {
     "take": "Paimti vilkiką",
-    "filterAll": "Visi",
-    "filterNone": "Be vadybininko",
     "copyPlateDriver": "Kopijuoti numerį ir vairuotoją",
     "copied": "Nukopijuota",
     "selectedCount": "Pasirinkta: {{count}}",
@@ -590,7 +588,7 @@
     "copySelected": "Kopijuoti pasirinktus",
     "cancelSelection": "Atšaukti",
     "release": "Atlaisvinti vilkiką",
-    "searchPlaceholder": "Ieškoti pagal numerį ar vairuotoją…",
+    "searchPlaceholder": "Paieška pagal numerį, vairuotoją, vadybininką, telefoną…",
     "addTruck": "Naujas sunkvežimis",
     "createError": "Nepavyko pridėti sunkvežimio",
     "plate": "Valstybinis numeris",

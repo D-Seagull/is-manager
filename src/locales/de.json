@@ -576,8 +576,6 @@
   },
   "trucks": {
     "take": "Lkw übernehmen",
-    "filterAll": "Alle",
-    "filterNone": "Ohne Manager",
     "copyPlateDriver": "Kennzeichen und Fahrer kopieren",
     "copied": "Kopiert",
     "selectedCount": "Ausgewählt: {{count}}",
@@ -585,7 +583,7 @@
     "copySelected": "Ausgewählte kopieren",
     "cancelSelection": "Abbrechen",
     "release": "Lkw freigeben",
-    "searchPlaceholder": "Nach Kennzeichen oder Fahrer suchen…",
+    "searchPlaceholder": "Nach Kennzeichen, Fahrer, Manager, Telefon suchen…",
     "addTruck": "Neuer LKW",
     "createError": "LKW konnte nicht hinzugefügt werden",
     "plate": "Kennzeichen",

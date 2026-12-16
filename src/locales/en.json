@@ -576,8 +576,6 @@
   },
   "trucks": {
     "take": "Take truck",
-    "filterAll": "All",
-    "filterNone": "No manager",
     "copyPlateDriver": "Copy plate and driver",
     "copied": "Copied",
     "selectedCount": "Selected: {{count}}",
@@ -585,7 +583,7 @@
     "copySelected": "Copy selected",
     "cancelSelection": "Cancel",
     "release": "Release truck",
-    "searchPlaceholder": "Search by plate or driver…",
+    "searchPlaceholder": "Search by plate, driver, manager, phone…",
     "addTruck": "New truck",
     "createError": "Couldn't add the truck",
     "plate": "Plate number",
