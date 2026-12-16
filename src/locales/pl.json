@@ -486,7 +486,14 @@
       "swap": "Zamień trasy",
       "swapHint": "Tamta trasa przejdzie na {{plate}}",
       "completeOther": "Zakończ tamtą trasę",
-      "completeOtherHint": "Zostanie dostarczona, pojazd się zwolni"
+      "completeOtherHint": "Zostanie dostarczona, pojazd się zwolni",
+      "reassign": "Przenieś na inny pojazd",
+      "reassignHint": "Kolidująca trasa pojedzie na trzeci pojazd, który wybierzesz",
+      "reassignTitle": "Przenieś trasę",
+      "reassignBody": "Wybierz pojazd dla «{{trip}}». Tylko wolne, z kierowcą.",
+      "reassignNoTrucks": "Brak wolnych pojazdów",
+      "reassignConfirm": "Przenieś",
+      "reassignBack": "Wstecz"
     }
   },
   "tripChat": {

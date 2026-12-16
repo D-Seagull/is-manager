@@ -168,7 +168,7 @@ export interface TargetTruckBusy {
   };
 }
 
-export type TruckConflictStrategy = 'SWAP' | 'COMPLETE_OTHER';
+export type TruckConflictStrategy = 'SWAP' | 'COMPLETE_OTHER' | 'REASSIGN';
 
 /**
  * Перепризначення рейсу на іншу машину — PATCH /trips/:id/truck. Водій їде
@@ -182,14 +182,18 @@ export function useAssignTruck() {
       id,
       targetTruckId,
       onConflict,
+      reassignToTruckId,
     }: {
       id: string;
       targetTruckId: string;
       onConflict?: TruckConflictStrategy;
+      /** Третя машина для зустрічного рейсу — лише з onConflict = REASSIGN. */
+      reassignToTruckId?: string;
     }) => {
       const res = await api.patch(`/trips/${id}/truck`, {
         truckId: targetTruckId,
         ...(onConflict ? { onConflict } : {}),
+        ...(onConflict === 'REASSIGN' && reassignToTruckId ? { reassignToTruckId } : {}),
       });
       return res.data as Trip;
     },

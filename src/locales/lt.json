@@ -486,7 +486,14 @@
       "swap": "Sukeisti reisus",
       "swapHint": "Tas reisas persikels į {{plate}}",
       "completeOther": "Užbaigti tą reisą",
-      "completeOtherHint": "Jis taps pristatytas, vilkikas atsilaisvins"
+      "completeOtherHint": "Jis taps pristatytas, vilkikas atsilaisvins",
+      "reassign": "Perskirti kitam vilkikui",
+      "reassignHint": "Trukdantis reisas važiuos trečiu jūsų pasirinktu vilkiku",
+      "reassignTitle": "Perskirti reisą",
+      "reassignBody": "Pasirinkite vilkiką reisui «{{trip}}». Tik laisvi, su vairuotoju.",
+      "reassignNoTrucks": "Nėra laisvų vilkikų",
+      "reassignConfirm": "Perskirti",
+      "reassignBack": "Atgal"
     }
   },
   "tripChat": {

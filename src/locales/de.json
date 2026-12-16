@@ -481,7 +481,14 @@
       "swap": "Fahrten tauschen",
       "swapHint": "Die andere Fahrt geht auf {{plate}}",
       "completeOther": "Andere Fahrt abschließen",
-      "completeOtherHint": "Sie gilt als zugestellt, das Fahrzeug wird frei"
+      "completeOtherHint": "Sie gilt als zugestellt, das Fahrzeug wird frei",
+      "reassign": "Auf anderes Fahrzeug umplanen",
+      "reassignHint": "Die blockierende Fahrt wechselt auf ein drittes Fahrzeug Ihrer Wahl",
+      "reassignTitle": "Fahrt umplanen",
+      "reassignBody": "Wählen Sie ein Fahrzeug für «{{trip}}». Nur freie Fahrzeuge mit Fahrer.",
+      "reassignNoTrucks": "Keine freien Fahrzeuge",
+      "reassignConfirm": "Umplanen",
+      "reassignBack": "Zurück"
     }
   },
   "tripChat": {

@@ -481,7 +481,14 @@
       "swap": "Swap the trips",
       "swapHint": "That trip moves to {{plate}}",
       "completeOther": "Complete that trip",
-      "completeOtherHint": "It becomes delivered and frees the truck"
+      "completeOtherHint": "It becomes delivered and frees the truck",
+      "reassign": "Reassign to another truck",
+      "reassignHint": "The blocking trip moves to a third truck you pick",
+      "reassignTitle": "Reassign trip",
+      "reassignBody": "Pick a truck for «{{trip}}». Only free trucks with a driver.",
+      "reassignNoTrucks": "No free trucks available",
+      "reassignConfirm": "Reassign",
+      "reassignBack": "Back"
     }
   },
   "tripChat": {
