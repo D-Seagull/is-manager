@@ -15,7 +15,7 @@ import { Colors, Radius, Spacing } from '@/constants/theme';
 import { InsetFlatList } from '@/components/inset-list';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useTripDocuments } from '@/hooks/use-documents';
-import { useDeleteTrip, useTrips } from '@/hooks/use-trips';
+import { useDeleteTrip, useRestoreTrip, useTrips } from '@/hooks/use-trips';
 import { openRemoteFile } from '@/lib/open-file';
 import { fullName } from '@/lib/format';
 import { StopType, Trip } from '@/lib/types';
@@ -133,6 +133,8 @@ function TripRow({ trip, c, t }: { trip: Trip; c: (typeof Colors)['light']; t: T
   };
   const user = useUser();
   const deleteTrip = useDeleteTrip(trip.truck?.id);
+  const restoreTrip = useRestoreTrip(trip.truck?.id);
+  const isDeleted = !!trip.deletedAt;
   // Те саме правило, що й на бекенді: тімлід і адмін видаляють будь-який
   // рейс, менеджер — лише рейси трака, який зараз за ним.
   const canDelete =
@@ -143,6 +145,15 @@ function TripRow({ trip, c, t }: { trip: Trip; c: (typeof Colors)['light']; t: T
   // Довге натискання по картці або смітник у нижньому правому куті.
   const confirmDelete = () => {
     if (!canDelete) return;
+    if (isDeleted) {
+      restoreTrip.mutate(trip.id, {
+        onError: (e: any) => {
+          const fallback = t('trips.restoreError', 'Не вдалося відновити рейс');
+          Alert.alert(fallback, apiErrorMessage(e, fallback));
+        },
+      });
+      return;
+    }
     Alert.alert(
       t('trips.deleteConfirm', 'Видалити рейс?'),
       t('trips.deleteConfirmBody', 'Рейс зникне разом із чатом і документами.'),
@@ -173,15 +184,15 @@ function TripRow({ trip, c, t }: { trip: Trip; c: (typeof Colors)['light']; t: T
       onPress={() => setExpanded((v) => !v)}
       onLongPress={canDelete ? confirmDelete : undefined}
       delayLongPress={450}
-      style={({ pressed }) => [styles.card, { backgroundColor: pressed ? c.muted : c.card, borderColor: c.border }]}
+      style={({ pressed }) => [styles.card, { backgroundColor: pressed ? c.muted : c.card, borderColor: c.border, opacity: isDeleted ? 0.6 : 1 }]}
     >
       <View style={styles.top}>
-        <Text style={[styles.title, { color: c.foreground }]} numberOfLines={1}>
+        <Text style={[styles.title, { color: isDeleted ? c.mutedForeground : c.foreground, textDecorationLine: isDeleted ? 'line-through' : 'none' }]} numberOfLines={1}>
           {trip.title}
           {trip.orderNumber ? <Text style={{ color: c.mutedForeground, fontWeight: '400' }}>{`  ·  #${trip.orderNumber}`}</Text> : null}
         </Text>
-        <View style={[styles.badge, { backgroundColor: badge.bg }]}>
-          <Text style={[styles.badgeText, { color: badge.fg }]} numberOfLines={1}>{t(`tripStatus.${trip.status}`, trip.status)}</Text>
+        <View style={[styles.badge, { backgroundColor: isDeleted ? c.muted : badge.bg }]}>
+          <Text style={[styles.badgeText, { color: isDeleted ? c.mutedForeground : badge.fg }]} numberOfLines={1}>{isDeleted ? t('trips.deletedBadge', 'Видалено') : t(`tripStatus.${trip.status}`, trip.status)}</Text>
         </View>
         <Ionicons name={expanded ? 'chevron-up' : 'chevron-down'} size={16} color={c.mutedForeground} />
       </View>
@@ -218,7 +229,7 @@ function TripRow({ trip, c, t }: { trip: Trip; c: (typeof Colors)['light']; t: T
         ) : null}
         {canDelete ? (
           <Pressable onPress={confirmDelete} hitSlop={10} style={styles.trashBtn}>
-            <Ionicons name="trash-outline" size={15} color="#EF4444" />
+            <Ionicons name={isDeleted ? 'refresh-outline' : 'trash-outline'} size={15} color={isDeleted ? c.primary : '#EF4444'} />
           </Pressable>
         ) : null}
       </View>

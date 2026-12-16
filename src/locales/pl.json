@@ -522,8 +522,13 @@
   "trips": {
     "searchPlaceholder": "Szukaj: nr zamówienia, numer, kierowca…",
     "deleteConfirm": "Usunąć trasę?",
-    "deleteConfirmBody": "Trasa zniknie razem z czatem i dokumentami.",
-    "deleteError": "Nie udało się usunąć trasy"
+    "deleteConfirmBody": "Trasa zostanie oznaczona jako „Usunięta”: zostanie na liście, a czat i dokumenty będą tylko do odczytu. Można ją przywrócić.",
+    "deleteError": "Nie udało się usunąć trasy",
+    "deletedBadge": "Usunięta",
+    "deletedBanner": "Trasa usunięta {{date}}",
+    "deletedBannerBy": "Trasa usunięta {{date}} · {{name}}",
+    "restore": "Przywróć trasę",
+    "restoreError": "Nie udało się przywrócić trasy"
   },
   "truck": {
     "driverLabel": "Kierowca",

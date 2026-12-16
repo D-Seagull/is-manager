@@ -522,8 +522,13 @@
   "trips": {
     "searchPlaceholder": "Ieškoti: užsakymo nr., numeris, vairuotojas…",
     "deleteConfirm": "Ištrinti reisą?",
-    "deleteConfirmBody": "Reisas dings kartu su pokalbiu ir dokumentais.",
-    "deleteError": "Nepavyko ištrinti reiso"
+    "deleteConfirmBody": "Reisas bus pažymėtas „Ištrintas“: liks sąraše, pokalbis ir dokumentai bus tik skaitymui. Jį galima atkurti.",
+    "deleteError": "Nepavyko ištrinti reiso",
+    "deletedBadge": "Ištrintas",
+    "deletedBanner": "Reisas ištrintas {{date}}",
+    "deletedBannerBy": "Reisas ištrintas {{date}} · {{name}}",
+    "restore": "Atkurti reisą",
+    "restoreError": "Nepavyko atkurti reiso"
   },
   "truck": {
     "driverLabel": "Vairuotojas",

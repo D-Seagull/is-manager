@@ -101,11 +101,17 @@ export function TripHeader({ tripId }: { tripId: string }) {
             </Text>
           ) : null}
         </Pressable>
-        {canReassign ? (
+        {canReassign && !trip.deletedAt ? (
           <Pressable onPress={() => setReassignOpen(true)} hitSlop={8} style={styles.editBtn}>
             <Ionicons name="swap-horizontal" size={17} color={c.mutedForeground} />
           </Pressable>
         ) : null}
+        {trip.deletedAt ? (
+          <View style={[styles.statusPill, { backgroundColor: c.muted, borderColor: c.border }]}>
+            <Text style={[styles.statusText, { color: c.mutedForeground }]} numberOfLines={1}>{t('trips.deletedBadge', 'Видалено')}</Text>
+          </View>
+        ) : (
+          <>
         <Pressable onPress={() => setEditOpen(true)} hitSlop={8} style={styles.editBtn}>
           <Ionicons name="pencil" size={16} color={c.mutedForeground} />
         </Pressable>
@@ -115,6 +121,8 @@ export function TripHeader({ tripId }: { tripId: string }) {
           </Text>
           <Ionicons name="chevron-down" size={12} color={statusCol.fg} />
         </Pressable>
+          </>
+        )}
         <Pressable onPress={() => setCollapsed((v) => !v)} style={[styles.collapseBtn, { backgroundColor: `${c.primary}1A`, borderColor: `${c.primary}40` }]}>
           <Ionicons name={collapsed ? 'chevron-down' : 'chevron-up'} size={20} color={c.primary} />
         </Pressable>

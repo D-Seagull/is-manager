@@ -517,8 +517,13 @@
   "trips": {
     "searchPlaceholder": "Suche: Auftrags-Nr., Kennzeichen, Fahrer…",
     "deleteConfirm": "Fahrt löschen?",
-    "deleteConfirmBody": "Die Fahrt verschwindet samt Chat und Dokumenten.",
-    "deleteError": "Fahrt konnte nicht gelöscht werden"
+    "deleteConfirmBody": "Die Fahrt wird als „Gelöscht“ markiert: Sie bleibt in der Liste, Chat und Dokumente sind nur lesbar. Sie kann wiederhergestellt werden.",
+    "deleteError": "Fahrt konnte nicht gelöscht werden",
+    "deletedBadge": "Gelöscht",
+    "deletedBanner": "Fahrt gelöscht am {{date}}",
+    "deletedBannerBy": "Fahrt gelöscht am {{date}} · {{name}}",
+    "restore": "Fahrt wiederherstellen",
+    "restoreError": "Fahrt konnte nicht wiederhergestellt werden"
   },
   "truck": {
     "driverLabel": "Fahrer",

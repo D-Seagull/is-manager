@@ -522,8 +522,13 @@
   "trips": {
     "searchPlaceholder": "Поиск: № заказа, номер, водитель…",
     "deleteConfirm": "Удалить рейс?",
-    "deleteConfirmBody": "Рейс исчезнет вместе с чатом и документами.",
-    "deleteError": "Не удалось удалить рейс"
+    "deleteConfirmBody": "Рейс будет помечен «Удалён»: он останется в списке, а чат и документы — только для чтения. Его можно восстановить.",
+    "deleteError": "Не удалось удалить рейс",
+    "deletedBadge": "Удалён",
+    "deletedBanner": "Рейс удалён {{date}}",
+    "deletedBannerBy": "Рейс удалён {{date}} · {{name}}",
+    "restore": "Восстановить рейс",
+    "restoreError": "Не удалось восстановить рейс"
   },
   "truck": {
     "driverLabel": "Водитель",

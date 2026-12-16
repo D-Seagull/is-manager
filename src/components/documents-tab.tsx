@@ -123,11 +123,13 @@ export function DocumentsTab({ truckId }: { truckId: string }) {
   };
 
   const startUpload = () => {
-    if (trips.length === 0) {
+    // Files can't be added to a deleted trip.
+    const live = trips.filter((tr) => !tr.deletedAt);
+    if (live.length === 0) {
       Alert.alert(t('truckPanel.documents.noTrips', 'Спершу створіть рейс'));
       return;
     }
-    if (trips.length === 1) attachSheet(trips[0].id);
+    if (live.length === 1) attachSheet(live[0].id);
     else setUploadPickOpen(true);
   };
 
@@ -247,7 +249,7 @@ export function DocumentsTab({ truckId }: { truckId: string }) {
         visible={uploadPickOpen}
         title={t('truckPanel.documents.uploadTo', 'Завантажити в рейс')}
         onClose={() => setUploadPickOpen(false)}
-        options={trips.map((tr) => ({ id: tr.id, label: (tr.orderNumber ? `#${tr.orderNumber} · ` : '') + tr.title }))}
+        options={trips.filter((tr) => !tr.deletedAt).map((tr) => ({ id: tr.id, label: (tr.orderNumber ? `#${tr.orderNumber} · ` : '') + tr.title }))}
         selectedId={null}
         onSelect={(id) => { setUploadPickOpen(false); attachSheet(id); }}
       />

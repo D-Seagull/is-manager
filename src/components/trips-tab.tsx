@@ -19,7 +19,7 @@ import { Colors, Radius, Spacing } from '@/constants/theme';
 import { bottomBarPadding } from '@/lib/insets';
 import { InsetScrollView } from '@/components/inset-list';
 import { useColorScheme } from '@/hooks/use-color-scheme';
-import { useTripsByTruck, useUpdateTripStatus, useDeleteTrip } from '@/hooks/use-trips';
+import { useTripsByTruck, useUpdateTripStatus, useDeleteTrip, useRestoreTrip } from '@/hooks/use-trips';
 import { useUser } from '@/store/auth';
 import { formatDate } from '@/lib/format-date';
 import { fullName } from '@/lib/format';
@@ -64,7 +64,8 @@ export function TripsTab({
     const queued: Trip[] = [];
     const done: Trip[] = [];
     for (const tr of filtered) {
-      if (tr.status === 'DELIVERED') done.push(tr);
+      // A deleted trip is history: never the active / queued load.
+      if (tr.status === 'DELIVERED' || tr.deletedAt) done.push(tr);
       else if (tr.id === current?.id) active.push(tr);
       else queued.push(tr);
     }
@@ -132,6 +133,8 @@ function TripRow({ trip, truckId, variant, onOpen }: { trip: Trip; truckId: stri
   const { t } = useTranslation();
   const user = useUser();
   const deleteTrip = useDeleteTrip(truckId);
+  const restoreTrip = useRestoreTrip(truckId);
+  const isDeleted = !!trip.deletedAt;
   // Mirrors the backend rule: teamleads and admins may delete any trip, a
   // manager only the trips of a truck they currently hold.
   const canDelete =
@@ -144,6 +147,15 @@ function TripRow({ trip, truckId, variant, onOpen }: { trip: Trip; truckId: stri
   // with it. Deliberate enough to be worth the extra half-second.
   const confirmDelete = () => {
     if (!canDelete) return;
+    if (isDeleted) {
+      restoreTrip.mutate(trip.id, {
+        onError: (e: any) => {
+          const fallback = t('trips.restoreError', 'Не вдалося відновити рейс');
+          Alert.alert(fallback, apiErrorMessage(e, fallback));
+        },
+      });
+      return;
+    }
     Alert.alert(
       t('trips.deleteConfirm', 'Видалити рейс?'),
       t('trips.deleteConfirmBody', 'Рейс зникне разом із чатом і документами. Дію можна скасувати лише через підтримку.'),
@@ -188,7 +200,7 @@ function TripRow({ trip, truckId, variant, onOpen }: { trip: Trip; truckId: stri
         {
           backgroundColor: variant === 'active' ? 'rgba(16,185,129,0.06)' : c.card,
           borderColor: variant === 'active' ? 'rgba(16,185,129,0.4)' : c.border,
-          opacity: variant === 'done' ? 0.65 : 1,
+          opacity: variant === 'done' || isDeleted ? 0.6 : 1,
         },
       ]}
     >
@@ -200,7 +212,7 @@ function TripRow({ trip, truckId, variant, onOpen }: { trip: Trip; truckId: stri
       >
         <View style={[styles.dot, { backgroundColor: dotColor }]} />
         <View style={{ flex: 1, minWidth: 0 }}>
-          <Text style={[styles.title, { color: c.foreground }]} numberOfLines={1}>
+          <Text style={[styles.title, { color: isDeleted ? c.mutedForeground : c.foreground, textDecorationLine: isDeleted ? 'line-through' : 'none' }]} numberOfLines={1}>
             {trip.title}
             {trip.orderNumber ? <Text style={{ color: c.mutedForeground, fontWeight: '400' }}> · #{trip.orderNumber}</Text> : null}
           </Text>
@@ -218,10 +230,21 @@ function TripRow({ trip, truckId, variant, onOpen }: { trip: Trip; truckId: stri
           <Ionicons name="location-outline" size={16} color={stopsOpen ? c.primary : c.mutedForeground} />
           {trip.stops.length > 0 && <Text style={[styles.actCount, { color: c.mutedForeground }]}>{trip.stops.length}</Text>}
         </Pressable>
+        {isDeleted ? (
+          <View style={[styles.statusPill, { backgroundColor: c.muted, borderColor: c.border }]}>
+            <Text style={[styles.statusText, { color: c.mutedForeground }]} numberOfLines={1}>{t('trips.deletedBadge', 'Видалено')}</Text>
+          </View>
+        ) : (
         <Pressable onPress={() => setStatusOpen(true)} style={[styles.statusPill, { backgroundColor: statusCol.bg, borderColor: statusCol.border }]}>
           <Text style={[styles.statusText, { color: statusCol.fg }]} numberOfLines={1}>{t(`tripStatus.${trip.status}`, trip.status)}</Text>
           <Ionicons name="chevron-down" size={11} color={statusCol.fg} />
         </Pressable>
+        )}
+        {isDeleted && canDelete ? (
+          <Pressable onPress={confirmDelete} hitSlop={8}>
+            <Text style={{ color: c.primary, fontSize: 12, fontWeight: '700' }}>{t('trips.restore', 'Відновити рейс')}</Text>
+          </Pressable>
+        ) : null}
       </View>
 
       {stopsOpen && (

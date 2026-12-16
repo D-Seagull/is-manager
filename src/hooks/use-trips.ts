@@ -140,6 +140,25 @@ export function useDeleteTrip(truckId?: string | null) {
   });
 }
 
+/** "Restore trip" — POST /trips/:id/restore (same rights as deleting). */
+export function useRestoreTrip(truckId?: string | null) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (id: string) => {
+      await api.post(`/trips/${id}/restore`);
+      return id;
+    },
+    onSuccess: (id) => {
+      if (truckId) qc.invalidateQueries({ queryKey: ['trips-by-truck', truckId] });
+      qc.invalidateQueries({ queryKey: ['trips-by-truck'] });
+      qc.invalidateQueries({ queryKey: ['trips-all'] });
+      qc.invalidateQueries({ queryKey: ['trips'] });
+      qc.invalidateQueries({ queryKey: ['trip', id] });
+      qc.invalidateQueries({ queryKey: ['trucks-my'] });
+    },
+  });
+}
+
 /** Reassign the trip's driver — PATCH /trips/:id/assign. */
 export function useReassignTrip(truckId: string) {
   const qc = useQueryClient();

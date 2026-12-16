@@ -14,10 +14,11 @@ const PROGRESS_RANK: Record<string, number> = {
   ASSIGNED: 1,
 };
 
-export function currentTrip<T extends Pick<Trip, 'status' | 'createdAt'>>(
+export function currentTrip<T extends Pick<Trip, 'status' | 'createdAt' | 'deletedAt'>>(
   trips: T[],
 ): T | null {
-  const open = trips.filter((tr) => tr.status !== 'DELIVERED');
+  // A deleted trip is never the current one.
+  const open = trips.filter((tr) => tr.status !== 'DELIVERED' && !tr.deletedAt);
   open.sort((a, b) => {
     const byStatus =
       (PROGRESS_RANK[b.status] ?? 0) - (PROGRESS_RANK[a.status] ?? 0);
