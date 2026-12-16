@@ -576,8 +576,6 @@
   },
   "trucks": {
     "take": "Take truck",
-    "filterAll": "All",
-    "filterNone": "No manager",
     "copyPlateDriver": "Copy plate and driver",
     "copied": "Copied",
     "selectedCount": "Selected: {{count}}",

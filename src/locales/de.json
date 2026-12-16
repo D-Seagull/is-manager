@@ -576,8 +576,6 @@
   },
   "trucks": {
     "take": "Lkw übernehmen",
-    "filterAll": "Alle",
-    "filterNone": "Ohne Manager",
     "copyPlateDriver": "Kennzeichen und Fahrer kopieren",
     "copied": "Kopiert",
     "selectedCount": "Ausgewählt: {{count}}",

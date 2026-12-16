@@ -3,8 +3,7 @@ import * as Clipboard from 'expo-clipboard';
 import { useIsFocused } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-// eslint-disable-next-line no-restricted-imports -- horizontal chip strip, not a vertical list
-import { ActivityIndicator, Alert, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Alert, Modal, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -23,8 +22,6 @@ export default function TrucksScreen() {
   const { t } = useTranslation();
   const { data: trucks, isLoading, refetch } = useTrucks();
   const [search, setSearch] = useState('');
-  // 'all' | 'none' (no manager) | a manager's id.
-  const [managerFilter, setManagerFilter] = useState('all');
   const [createOpen, setCreateOpen] = useState(false);
   const me = useUser();
   const barBottom = useListBottomPadding(Spacing.sm, { ios: true });
@@ -47,34 +44,9 @@ export default function TrucksScreen() {
     if (isFocused) void refetch();
   }, [isFocused, refetch]);
 
-  // Managers that own at least one truck — the chips of the filter.
-  const managerOptions = useMemo(
-    () =>
-      Array.from(
-        new Map(
-          (trucks ?? [])
-            .filter((tr) => tr.manager)
-            .map((tr) => [tr.manager!.id, fullName(tr.manager)] as [string, string]),
-        ),
-      ).sort((x, y) => x[1].localeCompare(y[1])),
-    [trucks],
-  );
-  // A manager who no longer owns a truck must not leave the filter stuck.
-  const activeFilter =
-    managerFilter === 'all' ||
-    managerFilter === 'none' ||
-    managerOptions.some(([id]) => id === managerFilter)
-      ? managerFilter
-      : 'all';
-
   const list = useMemo(() => {
     const q = search.trim().toLowerCase();
     return (trucks ?? [])
-      .filter((tr) => {
-        if (activeFilter === 'none') return !tr.managerId;
-        if (activeFilter !== 'all') return tr.managerId === activeFilter;
-        return true;
-      })
       .filter((tr) =>
         !q ||
         tr.plate.toLowerCase().includes(q) ||
@@ -82,7 +54,7 @@ export default function TrucksScreen() {
         (tr.currentDriver?.phone ?? '').toLowerCase().includes(q),
       )
       .sort((a, b) => a.plate.localeCompare(b.plate));
-  }, [trucks, search, activeFilter]);
+  }, [trucks, search]);
 
   const picked = list.filter((tr) => selected.has(tr.id));
   const takeSelected = async () => {
@@ -146,42 +118,6 @@ export default function TrucksScreen() {
           )}
         </View>
       </View>
-
-      {managerOptions.length > 0 && (
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          style={styles.chipsScroll}
-          contentContainerStyle={styles.chips}
-        >
-          {([
-            ['all', t('trucks.filterAll', 'Усі')],
-            ['none', t('trucks.filterNone', 'Без менеджера')],
-            ...managerOptions,
-          ] as [string, string][]).map(([id, label]) => {
-            const active = activeFilter === id;
-            return (
-              <Pressable
-                key={id}
-                onPress={() => setManagerFilter(id)}
-                style={[
-                  styles.chip,
-                  active
-                    ? { backgroundColor: c.primary, borderColor: c.primary }
-                    : { backgroundColor: c.card, borderColor: c.border },
-                ]}
-              >
-                <Text
-                  numberOfLines={1}
-                  style={{ color: active ? c.primaryForeground : c.foreground, fontSize: 13, fontWeight: '600' }}
-                >
-                  {label}
-                </Text>
-              </Pressable>
-            );
-          })}
-        </ScrollView>
-      )}
 
       {isLoading ? (
         <View style={styles.center}><ActivityIndicator color={c.primary} /></View>
@@ -394,9 +330,6 @@ const styles = StyleSheet.create({
   mTitle: { fontSize: 16, fontWeight: '700' },
   input: { borderWidth: 1, borderRadius: Radius.md, paddingHorizontal: Spacing.md, paddingVertical: 10, fontSize: 15 },
   list: { padding: Spacing.md, gap: Spacing.sm },
-  chipsScroll: { flexGrow: 0 },
-  chips: { paddingHorizontal: Spacing.md, paddingBottom: Spacing.sm, gap: Spacing.xs },
-  chip: { borderWidth: StyleSheet.hairlineWidth, borderRadius: 16, paddingHorizontal: Spacing.md, paddingVertical: 6, maxWidth: 220 },
   searchWrap: { paddingHorizontal: Spacing.md, paddingVertical: Spacing.sm },
   searchBox: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm, borderRadius: Radius.md, paddingHorizontal: Spacing.sm, paddingVertical: 8 },
   searchInput: { flex: 1, fontSize: 15, padding: 0 },
