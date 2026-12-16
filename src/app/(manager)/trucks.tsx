@@ -51,6 +51,7 @@ export default function TrucksScreen() {
         !q ||
         tr.plate.toLowerCase().includes(q) ||
         fullName(tr.currentDriver).toLowerCase().includes(q) ||
+        fullName(tr.manager).toLowerCase().includes(q) ||
         (tr.currentDriver?.phone ?? '').toLowerCase().includes(q),
       )
       .sort((a, b) => a.plate.localeCompare(b.plate));
@@ -104,7 +105,7 @@ export default function TrucksScreen() {
           <TextInput
             value={search}
             onChangeText={setSearch}
-            placeholder={t('trucks.searchPlaceholder', 'Пошук за номером або водієм…')}
+            placeholder={t('trucks.searchPlaceholder', 'Пошук за номером, водієм, менеджером…')}
             placeholderTextColor={c.mutedForeground}
             style={[styles.searchInput, { color: c.foreground }]}
             autoCapitalize="none"
