@@ -486,7 +486,14 @@
       "swap": "Замінити рейси",
       "swapHint": "Зустрічний рейс переїде на {{plate}}",
       "completeOther": "Завершити той рейс",
-      "completeOtherHint": "Стане доставленим, машина звільниться"
+      "completeOtherHint": "Стане доставленим, машина звільниться",
+      "reassign": "Переназначити на іншу машину",
+      "reassignHint": "Зустрічний рейс поїде на третю вантажівку, яку ви оберете",
+      "reassignTitle": "Переназначити рейс",
+      "reassignBody": "Оберіть вантажівку для рейсу «{{trip}}». Лише вільні, з водієм.",
+      "reassignNoTrucks": "Немає вільних вантажівок",
+      "reassignConfirm": "Переназначити",
+      "reassignBack": "Назад"
     }
   },
   "tripChat": {
@@ -515,8 +522,13 @@
   "trips": {
     "searchPlaceholder": "Пошук: № замовлення, номер, водій…",
     "deleteConfirm": "Видалити рейс?",
-    "deleteConfirmBody": "Рейс зникне разом із чатом і документами.",
-    "deleteError": "Не вдалося видалити рейс"
+    "deleteConfirmBody": "Рейс буде позначено «Видалено»: він лишиться в списку, а чат і документи — лише для читання. Його можна відновити.",
+    "deleteError": "Не вдалося видалити рейс",
+    "deletedBadge": "Видалено",
+    "deletedBanner": "Рейс видалено {{date}}",
+    "deletedBannerBy": "Рейс видалено {{date}} · {{name}}",
+    "restore": "Відновити рейс",
+    "restoreError": "Не вдалося відновити рейс"
   },
   "truck": {
     "driverLabel": "Водій",
@@ -569,6 +581,8 @@
   },
   "trucks": {
     "take": "Взяти вантажівку",
+    "filterAll": "Усі",
+    "filterNone": "Без менеджера",
     "copyPlateDriver": "Копіювати номер і водія",
     "copied": "Скопійовано",
     "selectedCount": "Вибрано: {{count}}",

@@ -72,7 +72,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { EDIT_WINDOW_MS } from '@/lib/constants';
 import { DriverDocument } from '@/lib/documents-api';
 import { fullName } from '@/lib/format';
-import { formatTime } from '@/lib/format-date';
+import { formatDate, formatTime } from '@/lib/format-date';
 import { systemMessageText } from '@/lib/system-message';
 import { useUser } from '@/store/auth';
 import { uploadErrorText } from '@/lib/upload-error';
@@ -128,7 +128,9 @@ export function TripChat({
 
   // Писати в тріп-чат може лише ПОТОЧНИЙ менеджер/водій рейсу. Якщо менеджера
   // змінили — цей чат стає лише для перегляду (як у вебі: isActiveParticipant).
-  const isActiveParticipant = !!trip && (trip.manager?.id === myId || trip.driver?.id === myId);
+  // A deleted trip is read-only for everyone.
+  const isDeleted = !!trip?.deletedAt;
+  const isActiveParticipant = !!trip && !isDeleted && (trip.manager?.id === myId || trip.driver?.id === myId);
   const uploadDocs = useUploadDocuments();
 
   const [text, setText] = useState('');
@@ -585,7 +587,11 @@ export function TripChat({
         <View style={[styles.inactiveBar, { paddingBottom: composerPad, borderTopColor: c.border }]}>
           <Ionicons name="lock-closed-outline" size={15} color={c.mutedForeground} />
           <Text style={{ color: c.mutedForeground, fontSize: 13, flex: 1 }}>
-            {t('tripChat.inactive', 'Ви більше не менеджер цього рейсу — чат лише для перегляду')}
+            {trip.deletedAt
+              ? (trip.deletedBy
+                ? t('trips.deletedBannerBy', { defaultValue: 'Рейс видалено {{date}} · {{name}}', date: formatDate(trip.deletedAt), name: fullName(trip.deletedBy) })
+                : t('trips.deletedBanner', { defaultValue: 'Рейс видалено {{date}}', date: formatDate(trip.deletedAt) }))
+              : t('tripChat.inactive', 'Ви більше не менеджер цього рейсу — чат лише для перегляду')}
           </Text>
         </View>
       ) : (

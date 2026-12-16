@@ -486,7 +486,14 @@
       "swap": "Zamień trasy",
       "swapHint": "Tamta trasa przejdzie na {{plate}}",
       "completeOther": "Zakończ tamtą trasę",
-      "completeOtherHint": "Zostanie dostarczona, pojazd się zwolni"
+      "completeOtherHint": "Zostanie dostarczona, pojazd się zwolni",
+      "reassign": "Przenieś na inny pojazd",
+      "reassignHint": "Kolidująca trasa pojedzie na trzeci pojazd, który wybierzesz",
+      "reassignTitle": "Przenieś trasę",
+      "reassignBody": "Wybierz pojazd dla «{{trip}}». Tylko wolne, z kierowcą.",
+      "reassignNoTrucks": "Brak wolnych pojazdów",
+      "reassignConfirm": "Przenieś",
+      "reassignBack": "Wstecz"
     }
   },
   "tripChat": {
@@ -515,8 +522,13 @@
   "trips": {
     "searchPlaceholder": "Szukaj: nr zamówienia, numer, kierowca…",
     "deleteConfirm": "Usunąć trasę?",
-    "deleteConfirmBody": "Trasa zniknie razem z czatem i dokumentami.",
-    "deleteError": "Nie udało się usunąć trasy"
+    "deleteConfirmBody": "Trasa zostanie oznaczona jako „Usunięta”: zostanie na liście, a czat i dokumenty będą tylko do odczytu. Można ją przywrócić.",
+    "deleteError": "Nie udało się usunąć trasy",
+    "deletedBadge": "Usunięta",
+    "deletedBanner": "Trasa usunięta {{date}}",
+    "deletedBannerBy": "Trasa usunięta {{date}} · {{name}}",
+    "restore": "Przywróć trasę",
+    "restoreError": "Nie udało się przywrócić trasy"
   },
   "truck": {
     "driverLabel": "Kierowca",
@@ -569,6 +581,8 @@
   },
   "trucks": {
     "take": "Weź ciężarówkę",
+    "filterAll": "Wszyscy",
+    "filterNone": "Bez menedżera",
     "copyPlateDriver": "Kopiuj numer i kierowcę",
     "copied": "Skopiowano",
     "selectedCount": "Wybrano: {{count}}",

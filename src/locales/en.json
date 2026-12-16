@@ -481,7 +481,14 @@
       "swap": "Swap the trips",
       "swapHint": "That trip moves to {{plate}}",
       "completeOther": "Complete that trip",
-      "completeOtherHint": "It becomes delivered and frees the truck"
+      "completeOtherHint": "It becomes delivered and frees the truck",
+      "reassign": "Reassign to another truck",
+      "reassignHint": "The blocking trip moves to a third truck you pick",
+      "reassignTitle": "Reassign trip",
+      "reassignBody": "Pick a truck for «{{trip}}». Only free trucks with a driver.",
+      "reassignNoTrucks": "No free trucks available",
+      "reassignConfirm": "Reassign",
+      "reassignBack": "Back"
     }
   },
   "tripChat": {
@@ -510,8 +517,13 @@
   "trips": {
     "searchPlaceholder": "Search: order #, plate, driver…",
     "deleteConfirm": "Delete trip?",
-    "deleteConfirmBody": "The trip disappears along with its chat and documents.",
-    "deleteError": "Could not delete the trip"
+    "deleteConfirmBody": "The trip will be marked “Deleted”: it stays in the list, with its chat and documents read-only. It can be restored.",
+    "deleteError": "Could not delete the trip",
+    "deletedBadge": "Deleted",
+    "deletedBanner": "Trip deleted {{date}}",
+    "deletedBannerBy": "Trip deleted {{date}} · {{name}}",
+    "restore": "Restore trip",
+    "restoreError": "Could not restore the trip"
   },
   "truck": {
     "driverLabel": "Driver",
@@ -564,6 +576,8 @@
   },
   "trucks": {
     "take": "Take truck",
+    "filterAll": "All",
+    "filterNone": "No manager",
     "copyPlateDriver": "Copy plate and driver",
     "copied": "Copied",
     "selectedCount": "Selected: {{count}}",

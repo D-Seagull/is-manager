@@ -140,6 +140,25 @@ export function useDeleteTrip(truckId?: string | null) {
   });
 }
 
+/** "Restore trip" — POST /trips/:id/restore (same rights as deleting). */
+export function useRestoreTrip(truckId?: string | null) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (id: string) => {
+      await api.post(`/trips/${id}/restore`);
+      return id;
+    },
+    onSuccess: (id) => {
+      if (truckId) qc.invalidateQueries({ queryKey: ['trips-by-truck', truckId] });
+      qc.invalidateQueries({ queryKey: ['trips-by-truck'] });
+      qc.invalidateQueries({ queryKey: ['trips-all'] });
+      qc.invalidateQueries({ queryKey: ['trips'] });
+      qc.invalidateQueries({ queryKey: ['trip', id] });
+      qc.invalidateQueries({ queryKey: ['trucks-my'] });
+    },
+  });
+}
+
 /** Reassign the trip's driver — PATCH /trips/:id/assign. */
 export function useReassignTrip(truckId: string) {
   const qc = useQueryClient();
@@ -168,7 +187,7 @@ export interface TargetTruckBusy {
   };
 }
 
-export type TruckConflictStrategy = 'SWAP' | 'COMPLETE_OTHER';
+export type TruckConflictStrategy = 'SWAP' | 'COMPLETE_OTHER' | 'REASSIGN';
 
 /**
  * Перепризначення рейсу на іншу машину — PATCH /trips/:id/truck. Водій їде
@@ -182,14 +201,18 @@ export function useAssignTruck() {
       id,
       targetTruckId,
       onConflict,
+      reassignToTruckId,
     }: {
       id: string;
       targetTruckId: string;
       onConflict?: TruckConflictStrategy;
+      /** Третя машина для зустрічного рейсу — лише з onConflict = REASSIGN. */
+      reassignToTruckId?: string;
     }) => {
       const res = await api.patch(`/trips/${id}/truck`, {
         truckId: targetTruckId,
         ...(onConflict ? { onConflict } : {}),
+        ...(onConflict === 'REASSIGN' && reassignToTruckId ? { reassignToTruckId } : {}),
       });
       return res.data as Trip;
     },

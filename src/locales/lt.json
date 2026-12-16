@@ -486,7 +486,14 @@
       "swap": "Sukeisti reisus",
       "swapHint": "Tas reisas persikels į {{plate}}",
       "completeOther": "Užbaigti tą reisą",
-      "completeOtherHint": "Jis taps pristatytas, vilkikas atsilaisvins"
+      "completeOtherHint": "Jis taps pristatytas, vilkikas atsilaisvins",
+      "reassign": "Perskirti kitam vilkikui",
+      "reassignHint": "Trukdantis reisas važiuos trečiu jūsų pasirinktu vilkiku",
+      "reassignTitle": "Perskirti reisą",
+      "reassignBody": "Pasirinkite vilkiką reisui «{{trip}}». Tik laisvi, su vairuotoju.",
+      "reassignNoTrucks": "Nėra laisvų vilkikų",
+      "reassignConfirm": "Perskirti",
+      "reassignBack": "Atgal"
     }
   },
   "tripChat": {
@@ -515,8 +522,13 @@
   "trips": {
     "searchPlaceholder": "Ieškoti: užsakymo nr., numeris, vairuotojas…",
     "deleteConfirm": "Ištrinti reisą?",
-    "deleteConfirmBody": "Reisas dings kartu su pokalbiu ir dokumentais.",
-    "deleteError": "Nepavyko ištrinti reiso"
+    "deleteConfirmBody": "Reisas bus pažymėtas „Ištrintas“: liks sąraše, pokalbis ir dokumentai bus tik skaitymui. Jį galima atkurti.",
+    "deleteError": "Nepavyko ištrinti reiso",
+    "deletedBadge": "Ištrintas",
+    "deletedBanner": "Reisas ištrintas {{date}}",
+    "deletedBannerBy": "Reisas ištrintas {{date}} · {{name}}",
+    "restore": "Atkurti reisą",
+    "restoreError": "Nepavyko atkurti reiso"
   },
   "truck": {
     "driverLabel": "Vairuotojas",
@@ -569,6 +581,8 @@
   },
   "trucks": {
     "take": "Paimti vilkiką",
+    "filterAll": "Visi",
+    "filterNone": "Be vadybininko",
     "copyPlateDriver": "Kopijuoti numerį ir vairuotoją",
     "copied": "Nukopijuota",
     "selectedCount": "Pasirinkta: {{count}}",

@@ -83,6 +83,25 @@ export function ReassignTruckModal({
   const [search, setSearch] = useState('');
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [conflict, setConflict] = useState<TargetTruckBusy | null>(null);
+  // Третій крок конфлікту: обрати машину для зустрічного рейсу (REASSIGN).
+  const [pickingThird, setPickingThird] = useState(false);
+  const [thirdId, setThirdId] = useState<string | null>(null);
+
+  // Допустимі для REASSIGN: з водієм, без власного рейсу, не цільова й не
+  // поточна. Сервер перевіряє те саме ще раз (і активність машини).
+  const thirdCandidates = useMemo(
+    () =>
+      trucks
+        .filter(
+          (truck) =>
+            truck.id !== trip.truck?.id &&
+            truck.id !== selectedId &&
+            !!truck.currentDriver &&
+            (truck.trips?.length ?? 0) === 0,
+        )
+        .sort((a, b) => a.plate.localeCompare(b.plate)),
+    [trucks, trip.truck?.id, selectedId],
+  );
 
   const candidates = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -104,10 +123,12 @@ export function ReassignTruckModal({
     setSearch('');
     setSelectedId(null);
     setConflict(null);
+    setPickingThird(false);
+    setThirdId(null);
     onClose();
   }
 
-  async function submit(onConflict?: TruckConflictStrategy) {
+  async function submit(onConflict?: TruckConflictStrategy, reassignToTruckId?: string) {
     if (!selectedId) return;
     try {
       const targetPlate = trucks.find((x) => x.id === selectedId)?.plate ?? '';
@@ -115,6 +136,7 @@ export function ReassignTruckModal({
         id: trip.id,
         targetTruckId: selectedId,
         onConflict,
+        reassignToTruckId,
       });
       const targetId = selectedId;
       close();
@@ -147,7 +169,16 @@ export function ReassignTruckModal({
           ]}
         >
           {conflict ? (
-            <Pressable onPress={() => setConflict(null)} hitSlop={10} style={{ padding: 4 }}>
+            <Pressable
+              onPress={() => {
+                if (pickingThird) {
+                  setPickingThird(false);
+                  setThirdId(null);
+                } else {
+                  setConflict(null);
+                }
+              }}
+              hitSlop={10} style={{ padding: 4 }}>
               <Ionicons name="chevron-back" size={24} color={c.foreground} />
             </Pressable>
           ) : (
@@ -157,12 +188,18 @@ export function ReassignTruckModal({
           )}
           <View style={{ flex: 1, minWidth: 0 }}>
             <Text style={[styles.title, { color: c.foreground }]} numberOfLines={1}>
-              {conflict
+              {conflict && pickingThird
+                ? t('trip.reassign.reassignTitle', 'Переназначити рейс')
+                : conflict
                 ? t('trip.reassign.conflictTitle', '{{plate}} вже в рейсі', { plate: selectedPlate })
                 : t('trip.reassign.title', 'Перепризначити вантажівку')}
             </Text>
             <Text style={[styles.sub, { color: c.mutedForeground }]} numberOfLines={1}>
-              {conflict
+              {conflict && pickingThird
+                ? t('trip.reassign.reassignBody', 'Оберіть вантажівку для рейсу «{{trip}}». Лише вільні, з водієм.', {
+                    trip: conflict.trip.title,
+                  })
+                : conflict
                 ? t('trip.reassign.conflictBody', 'Оберіть, що зробити із зустрічним рейсом.')
                 : t('trip.reassign.subtitle', '{{trip}} · зараз {{plate}}', {
                     trip: trip.title,
@@ -172,7 +209,74 @@ export function ReassignTruckModal({
           </View>
         </View>
 
-        {conflict ? (
+        {conflict && pickingThird ? (
+          <>
+            {thirdCandidates.length === 0 ? (
+              <View style={styles.center}>
+                <Text style={{ color: c.mutedForeground }}>
+                  {t('trip.reassign.reassignNoTrucks', 'Немає вільних вантажівок')}
+                </Text>
+              </View>
+            ) : (
+              <FlatList
+                data={thirdCandidates}
+                keyExtractor={(truck) => truck.id}
+                contentContainerStyle={{ padding: Spacing.md, gap: Spacing.sm }}
+                renderItem={({ item: truck }) => {
+                  const selected = thirdId === truck.id;
+                  return (
+                    <Pressable
+                      onPress={() => setThirdId(truck.id)}
+                      style={[
+                        styles.row,
+                        {
+                          borderColor: selected ? c.primary : c.border,
+                          backgroundColor: selected ? `${c.primary}14` : c.card,
+                        },
+                      ]}
+                    >
+                      <View style={{ flex: 1, minWidth: 0 }}>
+                        <Text style={{ fontSize: 14, fontWeight: '600', color: c.foreground }}>
+                          {truck.plate}
+                        </Text>
+                        <View style={styles.driverLine}>
+                          <StatusDot user={truck.currentDriver!} size={8} ring={c.card} />
+                          <Text style={{ fontSize: 12, color: c.mutedForeground }} numberOfLines={1}>
+                            {fullName(truck.currentDriver)}
+                          </Text>
+                        </View>
+                      </View>
+                      {selected ? <Ionicons name="checkmark" size={18} color={c.primary} /> : null}
+                    </Pressable>
+                  );
+                }}
+              />
+            )}
+            <View
+              style={[
+                styles.footer,
+                { borderTopColor: c.border, backgroundColor: c.card, paddingBottom: insets.bottom + Spacing.sm },
+              ]}
+            >
+              <Pressable
+                disabled={!thirdId || assignTruck.isPending}
+                onPress={() => thirdId && submit('REASSIGN', thirdId)}
+                style={[
+                  styles.primaryBtn,
+                  { backgroundColor: c.primary, opacity: !thirdId || assignTruck.isPending ? 0.5 : 1 },
+                ]}
+              >
+                {assignTruck.isPending ? (
+                  <ActivityIndicator color={c.primaryForeground} size="small" />
+                ) : (
+                  <Text style={{ color: c.primaryForeground, fontSize: 15, fontWeight: '600' }}>
+                    {t('trip.reassign.reassignConfirm', 'Переназначити')}
+                  </Text>
+                )}
+              </Pressable>
+            </View>
+          </>
+        ) : conflict ? (
           <View style={{ padding: Spacing.md, gap: Spacing.sm }}>
             <View style={[styles.conflictCard, { backgroundColor: c.muted }]}>
               <Text style={{ fontSize: 14, color: c.foreground }} numberOfLines={2}>
@@ -222,6 +326,25 @@ export function ReassignTruckModal({
                 </Text>
                 <Text style={{ fontSize: 12, color: c.mutedForeground, marginTop: 2 }}>
                   {t('trip.reassign.completeOtherHint', 'Стане доставленим, машина звільниться')}
+                </Text>
+              </View>
+            </Pressable>
+
+            <Pressable
+              disabled={assignTruck.isPending}
+              onPress={() => setPickingThird(true)}
+              style={({ pressed }) => [
+                styles.choice,
+                { borderColor: c.border, backgroundColor: pressed ? c.muted : c.card },
+              ]}
+            >
+              <Ionicons name="return-up-forward" size={18} color={c.foreground} />
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <Text style={{ fontSize: 14, color: c.foreground }}>
+                  {t('trip.reassign.reassign', 'Переназначити на іншу машину')}
+                </Text>
+                <Text style={{ fontSize: 12, color: c.mutedForeground, marginTop: 2 }}>
+                  {t('trip.reassign.reassignHint', 'Зустрічний рейс поїде на третю вантажівку, яку ви оберете')}
                 </Text>
               </View>
             </Pressable>
