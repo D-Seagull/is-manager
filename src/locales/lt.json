@@ -581,6 +581,8 @@
   },
   "trucks": {
     "take": "Paimti vilkiką",
+    "filterAll": "Visi",
+    "filterNone": "Be vadybininko",
     "copyPlateDriver": "Kopijuoti numerį ir vairuotoją",
     "copied": "Nukopijuota",
     "selectedCount": "Pasirinkta: {{count}}",

@@ -581,6 +581,8 @@
   },
   "trucks": {
     "take": "Weź ciężarówkę",
+    "filterAll": "Wszyscy",
+    "filterNone": "Bez menedżera",
     "copyPlateDriver": "Kopiuj numer i kierowcę",
     "copied": "Skopiowano",
     "selectedCount": "Wybrano: {{count}}",

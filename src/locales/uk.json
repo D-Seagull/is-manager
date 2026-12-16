@@ -581,6 +581,8 @@
   },
   "trucks": {
     "take": "Взяти вантажівку",
+    "filterAll": "Усі",
+    "filterNone": "Без менеджера",
     "copyPlateDriver": "Копіювати номер і водія",
     "copied": "Скопійовано",
     "selectedCount": "Вибрано: {{count}}",
