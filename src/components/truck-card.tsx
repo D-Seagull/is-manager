@@ -310,8 +310,11 @@ export function TruckCard({
                           { backgroundColor: isCurrent || pressed ? c.muted : 'transparent' },
                         ]}
                       >
-                        <View style={[styles.sheetDot, { backgroundColor: col.fg }]} />
-                        <Text style={{ flex: 1, color: c.foreground, fontSize: 15 }}>{t(`tripStatus.${st}`, st)}</Text>
+                        <View style={{ flex: 1, flexDirection: 'row' }}>
+                          <View style={[styles.sheetBadge, { backgroundColor: col.bg, borderColor: col.border }]}>
+                            <Text style={[styles.sheetBadgeText, { color: col.fg }]}>{t(`tripStatus.${st}`, st)}</Text>
+                          </View>
+                        </View>
                         {isCurrent && <Ionicons name="checkmark" size={20} color={c.primary} />}
                       </Pressable>
                     );
@@ -327,8 +330,11 @@ export function TruckCard({
                       { backgroundColor: !repair || pressed ? c.muted : 'transparent' },
                     ]}
                   >
-                    <View style={[styles.sheetDot, { backgroundColor: truckStyle.accent }]} />
-                    <Text style={{ flex: 1, color: c.foreground, fontSize: 15 }}>{t(truckStyle.key, truckStyle.fallback)}</Text>
+                    <View style={{ flex: 1, flexDirection: 'row' }}>
+                      <View style={[styles.sheetBadge, { backgroundColor: truckStyle.bg, borderColor: truckStyle.accent }]}>
+                        <Text style={[styles.sheetBadgeText, { color: truckStyle.fg }]}>{t(truckStyle.key, truckStyle.fallback)}</Text>
+                      </View>
+                    </View>
                     {!repair && <Ionicons name="checkmark" size={20} color={c.primary} />}
                   </Pressable>
                 )}
@@ -345,8 +351,12 @@ export function TruckCard({
                       { backgroundColor: pressed ? c.muted : 'transparent' },
                     ]}
                   >
-                    <RepairIcon size={18} color={REPAIR_COLOR.fg} />
-                    <Text style={{ flex: 1, color: REPAIR_COLOR.fg, fontSize: 15 }}>{t('truckStatus.REPAIR', 'Ремонт')}</Text>
+                    <View style={{ flex: 1, flexDirection: 'row' }}>
+                      <View style={[styles.sheetBadge, styles.badgeRow, { backgroundColor: 'rgba(239,68,68,0.12)', borderColor: REPAIR_COLOR.border }]}>
+                        <RepairIcon size={14} color={REPAIR_COLOR.fg} />
+                        <Text style={[styles.sheetBadgeText, { color: REPAIR_COLOR.fg }]}>{t('truckStatus.REPAIR', 'Ремонт')}</Text>
+                      </View>
+                    </View>
                     <Ionicons
                       name={repair ? 'checkbox' : 'square-outline'}
                       size={22}
@@ -408,7 +418,8 @@ const styles = StyleSheet.create({
   sheet: { borderTopLeftRadius: Radius.lg, borderTopRightRadius: Radius.lg, padding: Spacing.md, paddingBottom: Spacing.xl },
   sheetTitle: { fontSize: 13, fontWeight: '600', textTransform: 'uppercase', letterSpacing: 0.5, marginBottom: Spacing.sm, textAlign: 'center' },
   sheetItem: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm, paddingHorizontal: Spacing.md, paddingVertical: 12, borderRadius: Radius.sm },
-  sheetDot: { width: 10, height: 10, borderRadius: 5 },
+  sheetBadge: { borderRadius: 8, borderWidth: StyleSheet.hairlineWidth, paddingHorizontal: 10, paddingVertical: 5 },
+  sheetBadgeText: { fontSize: 14, fontWeight: '700' },
   sheetSep: { height: StyleSheet.hairlineWidth, marginVertical: Spacing.xs },
   unreadBadge: {
     minWidth: 20,

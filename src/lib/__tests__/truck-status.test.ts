@@ -10,7 +10,7 @@ import {
 
 describe('truckStatusStyle', () => {
   it('maps each status to its i18n key and web colour family', () => {
-    expect(truckStatusStyle('AVAILABLE')).toMatchObject({ key: 'truckStatus.AVAILABLE', fg: '#059669' });
+    expect(truckStatusStyle('AVAILABLE')).toMatchObject({ key: 'truckStatus.AVAILABLE', fg: '#64748B' });
     expect(truckStatusStyle('ON_TRIP')).toMatchObject({ key: 'truckStatus.ON_TRIP', fg: '#2563EB' });
     expect(truckStatusStyle('REPAIR')).toMatchObject({ key: 'truckStatus.REPAIR', fg: '#DC2626' });
   });

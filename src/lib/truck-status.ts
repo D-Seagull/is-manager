@@ -28,7 +28,8 @@ export function truckStatusStyle(status: TruckStatus | null | undefined): TruckS
       return { key: 'truckStatus.REPAIR', fallback: 'Ремонт', bg: 'rgba(239,68,68,0.12)', fg: '#DC2626', accent: '#EF4444' };
     case 'AVAILABLE':
     default:
-      return { key: 'truckStatus.AVAILABLE', fallback: 'Вільна', bg: 'rgba(16,185,129,0.12)', fg: '#059669', accent: '#10B981' };
+      // Slate: its own hue, apart from the trip statuses (Прийнято is green).
+      return { key: 'truckStatus.AVAILABLE', fallback: 'Вільна', bg: 'rgba(100,116,139,0.16)', fg: '#64748B', accent: '#64748B' };
   }
 }
 
