@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest';
 
-import { TRUCK_STATUSES, truckStatusStyle, withTruckStatus } from '../truck-status';
+import {
+  FREE_BADGE,
+  isRepair,
+  repairToggleStatus,
+  TRUCK_STATUSES,
+  truckBadge,
+  truckStatusStyle,
+  withTruckStatus,
+} from '../truck-status';
 
 describe('truckStatusStyle', () => {
   it('maps each status to its i18n key and web colour family', () => {
@@ -43,5 +51,20 @@ describe('withTruckStatus', () => {
 
   it('leaves an empty cache alone', () => {
     expect(withTruckStatus(undefined, 'a', 'REPAIR')).toBeUndefined();
+  });
+});
+
+describe('truckBadge / repair', () => {
+  it('shows the trip status in its colour, «Вільна» without a trip', () => {
+    expect(truckBadge({ trips: [{ status: 'ON_WAY' }] })).toMatchObject({ key: 'tripStatus.ON_WAY', fg: '#A16207' });
+    expect(truckBadge({ trips: [] })).toBe(FREE_BADGE);
+    expect(truckBadge({})).toBe(FREE_BADGE);
+  });
+
+  it('toggles repair on and off (off = AVAILABLE, also from legacy ON_TRIP)', () => {
+    expect(repairToggleStatus({ status: 'REPAIR' })).toBe('AVAILABLE');
+    expect(repairToggleStatus({ status: 'AVAILABLE' })).toBe('REPAIR');
+    expect(repairToggleStatus({ status: 'ON_TRIP' })).toBe('REPAIR');
+    expect(isRepair({ status: 'ON_TRIP' })).toBe(false);
   });
 });
