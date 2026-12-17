@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
-import { TRUCK_STATUSES, truckStatusStyle, withTruckStatus } from '../truck-status';
+import {
+  isRepair,
+  repairToggleStatus,
+  TRUCK_STATUSES,
+  truckStatusStyle,
+  withTruckStatus,
+} from '../truck-status';
 
 describe('truckStatusStyle', () => {
   it('maps each status to its i18n key and web colour family', () => {
@@ -43,5 +49,14 @@ describe('withTruckStatus', () => {
 
   it('leaves an empty cache alone', () => {
     expect(withTruckStatus(undefined, 'a', 'REPAIR')).toBeUndefined();
+  });
+});
+
+describe('repair flag', () => {
+  it('toggles repair on and off (off = AVAILABLE, also from legacy ON_TRIP)', () => {
+    expect(repairToggleStatus({ status: 'REPAIR' })).toBe('AVAILABLE');
+    expect(repairToggleStatus({ status: 'AVAILABLE' })).toBe('REPAIR');
+    expect(repairToggleStatus({ status: 'ON_TRIP' })).toBe('REPAIR');
+    expect(isRepair({ status: 'ON_TRIP' })).toBe(false);
   });
 });

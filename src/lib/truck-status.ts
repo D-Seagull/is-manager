@@ -41,3 +41,14 @@ export function withTruckStatus<T extends { id: string; status: TruckStatus }>(
   if (!trucks) return trucks;
   return trucks.map((tr) => (tr.id === id ? { ...tr, status } : tr));
 }
+
+// ─── One status line: trip status or «Вільна»; repair is a separate flag ────
+
+export const REPAIR_COLOR = { fg: '#DC2626', accent: '#EF4444', tint: 'rgba(239,68,68,0.10)', border: 'rgba(239,68,68,0.45)' };
+
+/** Truck is marked as under repair (Truck.status = REPAIR, toggled from the badge). */
+export const isRepair = (truck: { status?: TruckStatus | null }) => truck.status === 'REPAIR';
+
+/** Repair toggle → the status to save (off = AVAILABLE; ON_TRIP is no longer used). */
+export const repairToggleStatus = (truck: { status?: TruckStatus | null }): TruckStatus =>
+  isRepair(truck) ? 'AVAILABLE' : 'REPAIR';

@@ -1,6 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import * as Clipboard from 'expo-clipboard';
 import { router } from 'expo-router';
+import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
@@ -11,14 +12,16 @@ import { ChatAvatar } from '@/components/chat-avatar';
 import { ListStatusDot } from '@/components/status-dot';
 import { LastSeen } from '@/components/last-seen';
 import { LicensePlate } from '@/components/license-plate';
-import { TRIP_STATUS_COLORS } from '@/constants/trip-status';
+import { TRIP_STATUS_COLORS, TRIP_STATUSES, type TripStatus } from '@/constants/trip-status';
+import { RepairIcon } from '@/components/repair-icon';
 import { Colors, Radius, Spacing } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { type MyTruck, useUpdateTruck } from '@/hooks/use-my-trucks';
 import { useTripUnread } from '@/hooks/use-notifications';
 import { fullName } from '@/lib/format';
 import { bottomBarPadding } from '@/lib/insets';
-import { TRUCK_STATUSES, truckStatusStyle } from '@/lib/truck-status';
+import { isRepair, REPAIR_COLOR, truckStatusStyle } from '@/lib/truck-status';
+import { useUpdateTripStatus } from '@/hooks/use-trips';
 import { useUser } from '@/store/auth';
 
 export function TruckCard({
@@ -29,7 +32,6 @@ export function TruckCard({
   selected,
   onToggleSelect,
   onStartSelect,
-  statusEditable,
 }: {
   truck: MyTruck;
   openTab?: 'chat' | 'info';
@@ -40,12 +42,6 @@ export function TruckCard({
   selected?: boolean;
   onToggleSelect?: () => void;
   onStartSelect?: () => void;
-  /**
-   * Загальний список «Вантажівки»: бейдж статусу трака стає випадайкою
-   * (Вільна / У рейсі / Ремонт), а картка — з кольоровою лівою смугою, як
-   * колонка «Статус» у вебі. «Мої вантажівки» лишають бейдж статусу рейсу.
-   */
-  statusEditable?: boolean;
 }) {
   const { t } = useTranslation();
   const scheme = useColorScheme() ?? 'light';
@@ -95,8 +91,23 @@ export function TruckCard({
   // Primary badge: active trip status if present (тільки /trucks/my), else the
   // truck's own status (загальний список /trucks).
   let badge: { label: string; bg: string; fg: string };
-  const truckStyle = truckStatusStyle(truck.status);
-  const canEditStatus = !!statusEditable && !activeTrip;
+  // No trip → «Вільна» (repair is a separate flag, shown by the tools mark).
+  const truckStyle = truckStatusStyle('AVAILABLE');
+  const repair = isRepair(truck);
+  const canEditStatus = !selectionMode;
+  const canRepair = ['MANAGER', 'TEAMLEAD', 'ADMIN'].includes(me?.role ?? '');
+  const updateTrip = useUpdateTripStatus(truck.id);
+  const qc = useQueryClient();
+  const setRepair = (on: boolean) =>
+    updateTruck.mutate({ id: truck.id, data: { status: on ? 'REPAIR' : 'AVAILABLE' } });
+  const setTripStatus = (status: TripStatus) => {
+    if (activeTrip && status !== activeTrip.status) {
+      updateTrip.mutate(
+        { id: activeTrip.id, status },
+        { onSettled: () => void qc.invalidateQueries({ queryKey: ['trucks-all'] }) },
+      );
+    }
+  };
   if (activeTrip) {
     badge = {
       label: t(`tripStatus.${activeTrip.status}`, activeTrip.status),
@@ -129,7 +140,8 @@ export function TruckCard({
               borderColor: `${c.primary}A6`,
             }
           : { backgroundColor: pressed ? c.muted : c.card, borderColor: c.border },
-        canEditStatus ? { borderLeftWidth: 4, borderLeftColor: truckStyle.accent } : null,
+        !selected && !hasUnread && repair ? { backgroundColor: REPAIR_COLOR.tint, borderColor: REPAIR_COLOR.border } : null,
+        repair ? { borderLeftWidth: 4, borderLeftColor: REPAIR_COLOR.accent } : null,
       ]}
     >
       <View style={styles.cardTop}>
@@ -155,7 +167,8 @@ export function TruckCard({
             />
           </Pressable>
         )}
-        {canEditStatus && !selectionMode ? (
+        <View style={styles.badgeWrap}>
+        {canEditStatus ? (
           <Pressable
             onPress={() => setStatusOpen(true)}
             hitSlop={8}
@@ -174,6 +187,14 @@ export function TruckCard({
             <Text style={[styles.badgeText, { color: badge.fg }]}>{badge.label}</Text>
           </View>
         )}
+        {/* Repair: tools mark placed absolutely under the badge — the card
+            keeps its height. */}
+        {repair && (
+          <View style={styles.repairMark} pointerEvents="none" accessibilityLabel={t('truckStatus.REPAIR', 'Ремонт')}>
+            <RepairIcon size={16} color={REPAIR_COLOR.fg} />
+          </View>
+        )}
+        </View>
         {unread > 0 && (
           <View style={[styles.unreadBadge, { backgroundColor: c.destructive }]}>
             <Text style={styles.unreadText}>{unread > 99 ? '99+' : unread}</Text>
@@ -271,27 +292,69 @@ export function TruckCard({
               <Text style={[styles.sheetTitle, { color: c.foreground }]}>
                 {t('truckStatus.pick', 'Статус вантажівки')} · {truck.plate}
               </Text>
-              {TRUCK_STATUSES.map((st) => {
-                const col = truckStatusStyle(st);
-                const isCurrent = st === truck.status;
-                return (
+              {/* Trip stages (when there is a trip), «Вільна» without one, and
+                  the repair flag (manager and up) — the same menu as the web. */}
+              {activeTrip
+                ? TRIP_STATUSES.map((st) => {
+                    const col = TRIP_STATUS_COLORS[st];
+                    const isCurrent = st === activeTrip.status;
+                    return (
+                      <Pressable
+                        key={st}
+                        onPress={() => {
+                          setTripStatus(st);
+                          setStatusOpen(false);
+                        }}
+                        style={({ pressed }) => [
+                          styles.sheetItem,
+                          { backgroundColor: isCurrent || pressed ? c.muted : 'transparent' },
+                        ]}
+                      >
+                        <View style={[styles.sheetDot, { backgroundColor: col.fg }]} />
+                        <Text style={{ flex: 1, color: c.foreground, fontSize: 15 }}>{t(`tripStatus.${st}`, st)}</Text>
+                        {isCurrent && <Ionicons name="checkmark" size={20} color={c.primary} />}
+                      </Pressable>
+                    );
+                  })
+                : (
                   <Pressable
-                    key={st}
                     onPress={() => {
-                      if (!isCurrent) updateTruck.mutate({ id: truck.id, data: { status: st } });
+                      if (repair && canRepair) setRepair(false);
                       setStatusOpen(false);
                     }}
                     style={({ pressed }) => [
                       styles.sheetItem,
-                      { backgroundColor: isCurrent || pressed ? c.muted : 'transparent' },
+                      { backgroundColor: !repair || pressed ? c.muted : 'transparent' },
                     ]}
                   >
-                    <View style={[styles.sheetDot, { backgroundColor: col.accent }]} />
-                    <Text style={{ flex: 1, color: c.foreground, fontSize: 15 }}>{t(col.key, col.fallback)}</Text>
-                    {isCurrent && <Ionicons name="checkmark" size={20} color={c.primary} />}
+                    <View style={[styles.sheetDot, { backgroundColor: truckStyle.accent }]} />
+                    <Text style={{ flex: 1, color: c.foreground, fontSize: 15 }}>{t(truckStyle.key, truckStyle.fallback)}</Text>
+                    {!repair && <Ionicons name="checkmark" size={20} color={c.primary} />}
                   </Pressable>
-                );
-              })}
+                )}
+              {canRepair ? (
+                <>
+                  <View style={[styles.sheetSep, { backgroundColor: c.border }]} />
+                  <Pressable
+                    onPress={() => {
+                      setRepair(!repair);
+                      setStatusOpen(false);
+                    }}
+                    style={({ pressed }) => [
+                      styles.sheetItem,
+                      { backgroundColor: pressed ? c.muted : 'transparent' },
+                    ]}
+                  >
+                    <RepairIcon size={18} color={REPAIR_COLOR.fg} />
+                    <Text style={{ flex: 1, color: REPAIR_COLOR.fg, fontSize: 15 }}>{t('truckStatus.REPAIR', 'Ремонт')}</Text>
+                    <Ionicons
+                      name={repair ? 'checkbox' : 'square-outline'}
+                      size={22}
+                      color={repair ? REPAIR_COLOR.fg : c.mutedForeground}
+                    />
+                  </Pressable>
+                </>
+              ) : null}
             </Pressable>
           </Pressable>
         </Modal>
@@ -334,7 +397,9 @@ const styles = StyleSheet.create({
   },
   cardTop: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm },
   unreadDot: { width: 8, height: 8, borderRadius: 4 },
-  badge: { marginLeft: 'auto', borderRadius: 8, paddingHorizontal: Spacing.sm, paddingVertical: 4 },
+  badgeWrap: { marginLeft: 'auto', position: 'relative', alignItems: 'center' },
+  repairMark: { position: 'absolute', top: '100%', marginTop: 4, alignSelf: 'center' },
+  badge: { borderRadius: 8, paddingHorizontal: Spacing.sm, paddingVertical: 4 },
   callBtn: { position: 'absolute', right: Spacing.md + 34 + Spacing.sm, bottom: Spacing.md, width: 34, height: 34, borderRadius: 17, borderWidth: StyleSheet.hairlineWidth, alignItems: 'center', justifyContent: 'center' },
   takeBtn: { position: 'absolute', right: Spacing.md, bottom: Spacing.md, width: 34, height: 34, borderRadius: 17, borderWidth: StyleSheet.hairlineWidth, alignItems: 'center', justifyContent: 'center' },
   badgeText: { fontSize: 11, fontWeight: '700' },
@@ -344,6 +409,7 @@ const styles = StyleSheet.create({
   sheetTitle: { fontSize: 13, fontWeight: '600', textTransform: 'uppercase', letterSpacing: 0.5, marginBottom: Spacing.sm, textAlign: 'center' },
   sheetItem: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm, paddingHorizontal: Spacing.md, paddingVertical: 12, borderRadius: Radius.sm },
   sheetDot: { width: 10, height: 10, borderRadius: 5 },
+  sheetSep: { height: StyleSheet.hairlineWidth, marginVertical: Spacing.xs },
   unreadBadge: {
     minWidth: 20,
     height: 20,
