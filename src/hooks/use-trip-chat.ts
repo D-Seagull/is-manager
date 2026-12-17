@@ -304,7 +304,13 @@ export function useTripChat(
 
     const onNewDocument = (doc: DriverDocument) => {
       if (doc.tripId !== tripId) return;
-      bumpMyTruck(qc, null); // no truck id on the payload → refetch the list
+      // The payload carries the trip's truck — lift it in My Trucks at once
+      // (bumpMyTruck falls back to a refetch if a server ever omits it).
+      bumpMyTruck(
+        qc,
+        (doc as { trip?: { truck?: { id?: string } | null } }).trip?.truck?.id,
+        (doc as { createdAt?: string }).createdAt,
+      );
       qc.setQueryData<DriverDocument[]>(documentKeys.trip(tripId), (old = []) =>
         old.some((d) => d.id === doc.id) ? old : [...old, doc],
       );
