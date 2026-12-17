@@ -2,24 +2,24 @@ import { Ionicons } from '@expo/vector-icons';
 import { useIsFocused } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { BroadcastModal } from '@/components/broadcast-modal';
 import { ScreenPlaceholder } from '@/components/screen-placeholder';
 import { SectionHeader } from '@/components/section-header';
 import { TruckCard } from '@/components/truck-card';
-import { Colors, Spacing } from '@/constants/theme';
+import { Colors, Radius, Spacing } from '@/constants/theme';
 import { InsetFlatList } from '@/components/inset-list';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useMyTrucks } from '@/hooks/use-my-trucks';
-import { useTripUnread } from '@/hooks/use-notifications';
+import { matchesMyTruck, sortMyTrucks } from '@/lib/my-trucks-order';
 
 export default function MyTrucksScreen() {
   const { t } = useTranslation();
   const c = Colors[useColorScheme() ?? 'light'];
   const { data: trucks, isLoading, refetch } = useMyTrucks();
-  const { data: tripUnread } = useTripUnread();
   const [broadcastOpen, setBroadcastOpen] = useState(false);
+  const [search, setSearch] = useState('');
 
 
   const isFocused = useIsFocused();
@@ -27,15 +27,10 @@ export default function MyTrucksScreen() {
     if (isFocused) void refetch();
   }, [isFocused, refetch]);
 
-  // Trucks whose trip chat has unread messages float to the top, so new
-  // activity isn't lost in a long fleet — the rest keep their order.
-  const unreadByTruck = new Map(
-    (tripUnread?.items ?? []).map((i) => [i.truckId, i.totalUnread]),
-  );
-  const sortedTrucks = [...(trucks ?? [])].sort(
-    (a, b) =>
-      ((unreadByTruck.get(a.id) ?? 0) > 0 ? 0 : 1) -
-      ((unreadByTruck.get(b.id) ?? 0) > 0 ? 0 : 1),
+  // Like a messenger: the truck with the newest chat message on top, the
+  // ones without messages below by plate. Unread only highlights a card.
+  const sortedTrucks = sortMyTrucks(
+    (trucks ?? []).filter((tr) => matchesMyTruck(tr, search)),
   );
 
   return (
@@ -54,6 +49,29 @@ export default function MyTrucksScreen() {
         }
       />
 
+      {!!trucks?.length && (
+        <View style={styles.searchWrap}>
+          <View style={[styles.searchBox, { backgroundColor: c.muted }]}>
+            <Ionicons name="search" size={15} color={c.mutedForeground} />
+            <TextInput
+              value={search}
+              onChangeText={setSearch}
+              placeholder={t('myTrucks.searchPlaceholder', 'Пошук за номером, водієм, телефоном, № замовлення…')}
+              placeholderTextColor={c.mutedForeground}
+              style={[styles.searchInput, { color: c.foreground }]}
+              autoCapitalize="none"
+              autoCorrect={false}
+              returnKeyType="search"
+            />
+            {search.length > 0 && (
+              <Pressable onPress={() => setSearch('')} hitSlop={8}>
+                <Ionicons name="close-circle" size={16} color={c.mutedForeground} />
+              </Pressable>
+            )}
+          </View>
+        </View>
+      )}
+
       {isLoading ? (
         <View style={styles.center}>
           <ActivityIndicator color={c.primary} />
@@ -64,11 +82,16 @@ export default function MyTrucksScreen() {
           title={t('myTrucks.empty.title', 'Немає вантажівок')}
           subtitle={t('myTrucks.empty.subtitle', 'За вами ще не закріплено жодної машини.')}
         />
+      ) : sortedTrucks.length === 0 ? (
+        <View style={styles.center}>
+          <Text style={{ color: c.mutedForeground }}>{t('common.noMatches', 'Нічого не знайдено')}</Text>
+        </View>
       ) : (
         <InsetFlatList
           data={sortedTrucks}
           keyExtractor={(tr) => tr.id}
           contentContainerStyle={styles.list}
+          keyboardShouldPersistTaps="handled"
           renderItem={({ item }) => <TruckCard truck={item} showCall />}
         />
       )}
@@ -81,5 +104,8 @@ export default function MyTrucksScreen() {
 const styles = StyleSheet.create({
   root: { flex: 1 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  list: { padding: Spacing.md, gap: Spacing.sm },
+  list: { padding: Spacing.md, paddingTop: Spacing.xs, gap: Spacing.sm },
+  searchWrap: { paddingHorizontal: Spacing.md, paddingVertical: Spacing.sm },
+  searchBox: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm, borderRadius: Radius.md, paddingHorizontal: Spacing.sm, paddingVertical: 8 },
+  searchInput: { flex: 1, fontSize: 15, padding: 0 },
 });

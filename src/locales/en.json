@@ -245,6 +245,7 @@
     "inviteHint": "The manager gets an email with a password at the address you enter."
   },
   "myTrucks": {
+    "searchPlaceholder": "Search by plate, driver, phone, order #…",
     "empty": {
       "title": "No trucks",
       "subtitle": "No truck is assigned to you yet."
@@ -570,6 +571,7 @@
     }
   },
   "truckStatus": {
+    "pick": "Truck status",
     "ON_TRIP": "On trip",
     "REPAIR": "Repair",
     "AVAILABLE": "Available"

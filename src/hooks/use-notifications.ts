@@ -3,6 +3,7 @@ import { useEffect } from 'react';
 
 import { api } from '@/lib/api';
 import { getSocket } from '@/lib/socket';
+import { bumpMyTruck } from '@/hooks/use-my-trucks';
 
 export interface UnreadTripItem {
   truckId: string;
@@ -38,12 +39,18 @@ export function useTripUnreadSync() {
   useEffect(() => {
     const socket = getSocket();
     const bump = () => qc.invalidateQueries({ queryKey: ['trip-unread'] });
-    socket.on('tripUnreadChanged', bump);
+    // A real message from someone else carries sender + truck (system and
+    // read-receipt signals don't): lift that truck in My Trucks.
+    const onTripSignal = (sig?: { truckId?: string | null; senderName?: string }) => {
+      bump();
+      if (sig?.senderName && sig.truckId) bumpMyTruck(qc, sig.truckId);
+    };
+    socket.on('tripUnreadChanged', onTripSignal);
     // Catch up after any (re)connect — events that arrived while the app was
     // backgrounded / the socket was down are missed, so refetch on reconnect.
     socket.on('connect', bump);
     return () => {
-      socket.off('tripUnreadChanged', bump);
+      socket.off('tripUnreadChanged', onTripSignal);
       socket.off('connect', bump);
     };
   }, [qc]);

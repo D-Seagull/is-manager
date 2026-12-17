@@ -3,7 +3,8 @@ import * as Clipboard from 'expo-clipboard';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { CallSheet } from '@/components/call-sheet';
 import { ChatAvatar } from '@/components/chat-avatar';
@@ -11,11 +12,13 @@ import { ListStatusDot } from '@/components/status-dot';
 import { LastSeen } from '@/components/last-seen';
 import { LicensePlate } from '@/components/license-plate';
 import { TRIP_STATUS_COLORS } from '@/constants/trip-status';
-import { Colors, Spacing } from '@/constants/theme';
+import { Colors, Radius, Spacing } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { type MyTruck, useUpdateTruck } from '@/hooks/use-my-trucks';
 import { useTripUnread } from '@/hooks/use-notifications';
 import { fullName } from '@/lib/format';
+import { bottomBarPadding } from '@/lib/insets';
+import { TRUCK_STATUSES, truckStatusStyle } from '@/lib/truck-status';
 import { useUser } from '@/store/auth';
 
 export function TruckCard({
@@ -26,6 +29,7 @@ export function TruckCard({
   selected,
   onToggleSelect,
   onStartSelect,
+  statusEditable,
 }: {
   truck: MyTruck;
   openTab?: 'chat' | 'info';
@@ -36,6 +40,12 @@ export function TruckCard({
   selected?: boolean;
   onToggleSelect?: () => void;
   onStartSelect?: () => void;
+  /**
+   * Загальний список «Вантажівки»: бейдж статусу трака стає випадайкою
+   * (Вільна / У рейсі / Ремонт), а картка — з кольоровою лівою смугою, як
+   * колонка «Статус» у вебі. «Мої вантажівки» лишають бейдж статусу рейсу.
+   */
+  statusEditable?: boolean;
 }) {
   const { t } = useTranslation();
   const scheme = useColorScheme() ?? 'light';
@@ -43,6 +53,8 @@ export function TruckCard({
   const me = useUser();
   const updateTruck = useUpdateTruck();
   const [callOpen, setCallOpen] = useState(false);
+  const [statusOpen, setStatusOpen] = useState(false);
+  const insets = useSafeAreaInsets();
   // Взяти трак (стати його менеджером) / звільнити — доступно всім у застосунку
   // менеджера (MANAGER/TEAMLEAD/ADMIN), як у вебі.
   const mine = !!me && truck.managerId === me.id;
@@ -83,6 +95,8 @@ export function TruckCard({
   // Primary badge: active trip status if present (тільки /trucks/my), else the
   // truck's own status (загальний список /trucks).
   let badge: { label: string; bg: string; fg: string };
+  const truckStyle = truckStatusStyle(truck.status);
+  const canEditStatus = !!statusEditable && !activeTrip;
   if (activeTrip) {
     badge = {
       label: t(`tripStatus.${activeTrip.status}`, activeTrip.status),
@@ -90,8 +104,7 @@ export function TruckCard({
       fg: TRIP_STATUS_COLORS[activeTrip.status].fg,
     };
   } else {
-    const s = truckStatusStyle(truck.status);
-    badge = { label: t(s.key, s.fallback), bg: s.bg, fg: s.fg };
+    badge = { label: t(truckStyle.key, truckStyle.fallback), bg: truckStyle.bg, fg: truckStyle.fg };
   }
 
   return (
@@ -116,6 +129,7 @@ export function TruckCard({
               borderColor: `${c.primary}A6`,
             }
           : { backgroundColor: pressed ? c.muted : c.card, borderColor: c.border },
+        canEditStatus ? { borderLeftWidth: 4, borderLeftColor: truckStyle.accent } : null,
       ]}
     >
       <View style={styles.cardTop}>
@@ -141,9 +155,25 @@ export function TruckCard({
             />
           </Pressable>
         )}
-        <View style={[styles.badge, { backgroundColor: badge.bg }]}>
-          <Text style={[styles.badgeText, { color: badge.fg }]}>{badge.label}</Text>
-        </View>
+        {canEditStatus && !selectionMode ? (
+          <Pressable
+            onPress={() => setStatusOpen(true)}
+            hitSlop={8}
+            style={({ pressed }) => [
+              styles.badge,
+              styles.badgeRow,
+              { backgroundColor: badge.bg, opacity: pressed ? 0.6 : 1 },
+            ]}
+            accessibilityLabel={t('truckStatus.pick', 'Статус вантажівки')}
+          >
+            <Text style={[styles.badgeText, { color: badge.fg }]}>{badge.label}</Text>
+            <Ionicons name="chevron-down" size={12} color={badge.fg} />
+          </Pressable>
+        ) : (
+          <View style={[styles.badge, { backgroundColor: badge.bg }]}>
+            <Text style={[styles.badgeText, { color: badge.fg }]}>{badge.label}</Text>
+          </View>
+        )}
         {unread > 0 && (
           <View style={[styles.unreadBadge, { backgroundColor: c.destructive }]}>
             <Text style={styles.unreadText}>{unread > 99 ? '99+' : unread}</Text>
@@ -231,6 +261,42 @@ export function TruckCard({
         />
       ) : null}
 
+      {canEditStatus ? (
+        <Modal transparent visible={statusOpen} animationType="fade" onRequestClose={() => setStatusOpen(false)}>
+          <Pressable style={styles.backdrop} onPress={() => setStatusOpen(false)}>
+            <Pressable
+              style={[styles.sheet, { backgroundColor: c.card, paddingBottom: Math.max(Spacing.xl, bottomBarPadding(insets)) }]}
+              onPress={(e) => e.stopPropagation()}
+            >
+              <Text style={[styles.sheetTitle, { color: c.foreground }]}>
+                {t('truckStatus.pick', 'Статус вантажівки')} · {truck.plate}
+              </Text>
+              {TRUCK_STATUSES.map((st) => {
+                const col = truckStatusStyle(st);
+                const isCurrent = st === truck.status;
+                return (
+                  <Pressable
+                    key={st}
+                    onPress={() => {
+                      if (!isCurrent) updateTruck.mutate({ id: truck.id, data: { status: st } });
+                      setStatusOpen(false);
+                    }}
+                    style={({ pressed }) => [
+                      styles.sheetItem,
+                      { backgroundColor: isCurrent || pressed ? c.muted : 'transparent' },
+                    ]}
+                  >
+                    <View style={[styles.sheetDot, { backgroundColor: col.accent }]} />
+                    <Text style={{ flex: 1, color: c.foreground, fontSize: 15 }}>{t(col.key, col.fallback)}</Text>
+                    {isCurrent && <Ionicons name="checkmark" size={20} color={c.primary} />}
+                  </Pressable>
+                );
+              })}
+            </Pressable>
+          </Pressable>
+        </Modal>
+      ) : null}
+
       {/* Взяти / звільнити трак — правий нижній кут */}
       {!selectionMode && (
       <Pressable
@@ -259,20 +325,6 @@ export function truckCopyLine(truck: MyTruck): string {
   return [truck.plate, fullName(truck.currentDriver)].filter(Boolean).join(' ');
 }
 
-export function truckStatusStyle(
-  status: MyTruck['status'],
-): { key: string; fallback: string; bg: string; fg: string } {
-  switch (status) {
-    case 'ON_TRIP':
-      return { key: 'truckStatus.ON_TRIP', fallback: 'У рейсі', bg: 'rgba(199,121,28,0.14)', fg: '#B26A17' };
-    case 'REPAIR':
-      return { key: 'truckStatus.REPAIR', fallback: 'Ремонт', bg: 'rgba(210,74,61,0.14)', fg: '#C0392B' };
-    case 'AVAILABLE':
-    default:
-      return { key: 'truckStatus.AVAILABLE', fallback: 'Вільна', bg: 'rgba(31,158,107,0.14)', fg: '#1B8C60' };
-  }
-}
-
 const styles = StyleSheet.create({
   card: {
     borderRadius: 14,
@@ -286,6 +338,12 @@ const styles = StyleSheet.create({
   callBtn: { position: 'absolute', right: Spacing.md + 34 + Spacing.sm, bottom: Spacing.md, width: 34, height: 34, borderRadius: 17, borderWidth: StyleSheet.hairlineWidth, alignItems: 'center', justifyContent: 'center' },
   takeBtn: { position: 'absolute', right: Spacing.md, bottom: Spacing.md, width: 34, height: 34, borderRadius: 17, borderWidth: StyleSheet.hairlineWidth, alignItems: 'center', justifyContent: 'center' },
   badgeText: { fontSize: 11, fontWeight: '700' },
+  badgeRow: { flexDirection: 'row', alignItems: 'center', gap: 3 },
+  backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'flex-end' },
+  sheet: { borderTopLeftRadius: Radius.lg, borderTopRightRadius: Radius.lg, padding: Spacing.md, paddingBottom: Spacing.xl },
+  sheetTitle: { fontSize: 13, fontWeight: '600', textTransform: 'uppercase', letterSpacing: 0.5, marginBottom: Spacing.sm, textAlign: 'center' },
+  sheetItem: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm, paddingHorizontal: Spacing.md, paddingVertical: 12, borderRadius: Radius.sm },
+  sheetDot: { width: 10, height: 10, borderRadius: 5 },
   unreadBadge: {
     minWidth: 20,
     height: 20,

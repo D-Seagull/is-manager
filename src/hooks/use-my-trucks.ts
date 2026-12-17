@@ -1,8 +1,10 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { TripStatus } from '@/constants/trip-status';
 import { api } from '@/lib/api';
+import { withLastMessageAt } from '@/lib/my-trucks-order';
 import { UserStatus } from '@/lib/auth-api';
+import { withTruckStatus } from '@/lib/truck-status';
 import { TruckNote, TruckStatus } from '@/lib/types';
 
 export interface MyTruckDriver {
@@ -23,8 +25,28 @@ export interface MyTruck {
   managerId?: string | null;
   manager?: { id: string; firstName: string; lastName: string | null } | null;
   /** Active (non-DELIVERED) trip, if any — only returned by /trucks/my. */
-  trips?: { id: string; status: TripStatus }[];
+  trips?: { id: string; status: TripStatus; orderNumber?: string | null }[];
   truckNotes?: { content: string; createdAt: string }[];
+  /** Newest chat message/file I can read (/trucks/my only); null = none. */
+  lastMessageAt?: string | null;
+}
+
+/**
+ * A new chat message for this truck: lift it to the top of My Trucks (the
+ * list is ordered by `lastMessageAt`). No truck id known → refetch instead.
+ */
+export function bumpMyTruck(
+  qc: QueryClient,
+  truckId: string | null | undefined,
+  at?: string | null,
+) {
+  if (!truckId) {
+    void qc.invalidateQueries({ queryKey: ['trucks-my'] });
+    return;
+  }
+  qc.setQueryData<MyTruck[]>(['trucks-my'], (prev) =>
+    withLastMessageAt(prev, truckId, at || new Date().toISOString()),
+  );
 }
 
 /**
@@ -91,7 +113,30 @@ export function useUpdateTruck() {
       const res = await api.patch(`/trucks/${id}`, data);
       return res.data;
     },
-    onSuccess: (_d, { id }) => {
+    // Status change shows at once in the lists and the truck screen; rolled
+    // back if the server refuses. Other fields wait for the refetch.
+    onMutate: async ({ id, data }) => {
+      const status = data.status;
+      if (!status) return undefined;
+      const keys = [['trucks-all'], ['trucks-my'], ['truck', id]] as const;
+      await Promise.all(keys.map((queryKey) => qc.cancelQueries({ queryKey })));
+      const prev = {
+        all: qc.getQueryData<MyTruck[]>(['trucks-all']),
+        my: qc.getQueryData<MyTruck[]>(['trucks-my']),
+        one: qc.getQueryData<MyTruck>(['truck', id]),
+      };
+      qc.setQueryData<MyTruck[]>(['trucks-all'], (old) => withTruckStatus(old, id, status));
+      qc.setQueryData<MyTruck[]>(['trucks-my'], (old) => withTruckStatus(old, id, status));
+      qc.setQueryData<MyTruck>(['truck', id], (old) => (old ? { ...old, status } : old));
+      return prev;
+    },
+    onError: (_e, { id }, prev) => {
+      if (!prev) return;
+      qc.setQueryData(['trucks-all'], prev.all);
+      qc.setQueryData(['trucks-my'], prev.my);
+      qc.setQueryData(['truck', id], prev.one);
+    },
+    onSettled: (_d, _e, { id }) => {
       qc.invalidateQueries({ queryKey: ['trucks-my'] });
       qc.invalidateQueries({ queryKey: ['trucks-all'] });
       qc.invalidateQueries({ queryKey: ['truck', id] });

@@ -138,6 +138,7 @@ export default function TrucksScreen() {
             <TruckCard
               truck={item}
               openTab="info"
+              statusEditable
               selectionMode={selectionMode}
               selected={selected.has(item.id)}
               onToggleSelect={() => toggle(item.id)}
