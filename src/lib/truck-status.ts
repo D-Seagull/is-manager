@@ -1,5 +1,4 @@
 import type { TruckStatus } from './types';
-import { TRIP_STATUS_COLORS, type TripStatus } from '@/constants/trip-status';
 
 /** Order of the picker — workflow order, as on the web (`TRUCK_STATUS_ORDER`). */
 export const TRUCK_STATUSES: TruckStatus[] = ['AVAILABLE', 'ON_TRIP', 'REPAIR'];
@@ -53,34 +52,3 @@ export const isRepair = (truck: { status?: TruckStatus | null }) => truck.status
 /** Repair toggle → the status to save (off = AVAILABLE; ON_TRIP is no longer used). */
 export const repairToggleStatus = (truck: { status?: TruckStatus | null }): TruckStatus =>
   isRepair(truck) ? 'AVAILABLE' : 'REPAIR';
-
-export interface TruckBadge {
-  /** i18n key + Ukrainian fallback for the label. */
-  key: string;
-  fallback: string;
-  bg: string;
-  fg: string;
-  border: string;
-}
-
-/** «Вільна»: no trip on the truck — neutral grey, like the web's NONE pill. */
-export const FREE_BADGE: TruckBadge = {
-  key: 'truckStatus.AVAILABLE',
-  fallback: 'Вільна',
-  bg: 'rgba(107,114,128,0.12)',
-  fg: '#4B5563',
-  border: 'rgba(107,114,128,0.3)',
-};
-
-/**
- * The truck's one status badge: the current trip's status in that status's
- * own colour, or «Вільна» without a trip. Same rule as the web.
- */
-export function truckBadge(
-  truck: { trips?: { status: TripStatus }[] },
-): TruckBadge {
-  const trip = truck.trips?.[0];
-  if (!trip) return FREE_BADGE;
-  const col = TRIP_STATUS_COLORS[trip.status];
-  return { key: `tripStatus.${trip.status}`, fallback: trip.status, ...col };
-}
