@@ -114,9 +114,20 @@ export function TruckCard({
       bg: TRIP_STATUS_COLORS[activeTrip.status].bg,
       fg: TRIP_STATUS_COLORS[activeTrip.status].fg,
     };
+  } else if (repair) {
+    // Repair without a trip: the badge itself says «Ремонт».
+    badge = { label: t('truckStatus.REPAIR', 'Ремонт'), bg: 'rgba(239,68,68,0.12)', fg: REPAIR_COLOR.fg };
   } else {
     badge = { label: t(truckStyle.key, truckStyle.fallback), bg: truckStyle.bg, fg: truckStyle.fg };
   }
+  // Left stripe in the status colour; repair → red. Repair with a trip: only
+  // the stripe is red; without one the whole card is.
+  const stripe = repair
+    ? REPAIR_COLOR.accent
+    : activeTrip
+      ? TRIP_STATUS_COLORS[activeTrip.status].fg
+      : truckStyle.accent;
+  const idleRepair = repair && !activeTrip;
 
   return (
     <Pressable
@@ -140,8 +151,8 @@ export function TruckCard({
               borderColor: `${c.primary}A6`,
             }
           : { backgroundColor: pressed ? c.muted : c.card, borderColor: c.border },
-        !selected && !hasUnread && repair ? { backgroundColor: REPAIR_COLOR.tint, borderColor: REPAIR_COLOR.border } : null,
-        repair ? { borderLeftWidth: 4, borderLeftColor: REPAIR_COLOR.accent } : null,
+        !selected && !hasUnread && idleRepair ? { backgroundColor: REPAIR_COLOR.tint, borderColor: REPAIR_COLOR.border } : null,
+        { borderLeftWidth: 4, borderLeftColor: stripe },
       ]}
     >
       <View style={styles.cardTop}>
@@ -153,20 +164,24 @@ export function TruckCard({
           />
         )}
         {hasUnread && <View style={[styles.unreadDot, { backgroundColor: c.primary }]} />}
-        <LicensePlate plate={truck.plate} />
-        {!selectionMode && (
-          <Pressable
-            onPress={copyLine}
-            hitSlop={10}
-            accessibilityLabel={t('trucks.copyPlateDriver', 'Копіювати номер і водія')}
-          >
-            <Ionicons
-              name={copied ? 'checkmark' : 'copy-outline'}
-              size={17}
-              color={copied ? c.primary : c.mutedForeground}
-            />
-          </Pressable>
-        )}
+        {/* Tap the plate → plate + driver copied, «Скопійовано» shows briefly. */}
+        <Pressable
+          onPress={selectionMode ? onToggleSelect : copyLine}
+          hitSlop={6}
+          accessibilityLabel={t('trucks.copyPlateDriver', 'Копіювати номер і водія')}
+          style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}
+        >
+          <LicensePlate plate={truck.plate} />
+        </Pressable>
+        {copied ? (
+          <View style={[styles.copiedPill, { backgroundColor: c.foreground }]}>
+            <Text style={[styles.copiedText, { color: c.background }]}>{t('trucks.copied', 'Скопійовано')}</Text>
+          </View>
+        ) : repair ? (
+          <View accessibilityLabel={t('truckStatus.REPAIR', 'Ремонт')}>
+            <RepairIcon size={18} color={REPAIR_COLOR.fg} />
+          </View>
+        ) : null}
         <View style={styles.badgeWrap}>
         {canEditStatus ? (
           <Pressable
@@ -185,13 +200,6 @@ export function TruckCard({
         ) : (
           <View style={[styles.badge, { backgroundColor: badge.bg }]}>
             <Text style={[styles.badgeText, { color: badge.fg }]}>{badge.label}</Text>
-          </View>
-        )}
-        {/* Repair: tools mark placed absolutely under the badge — the card
-            keeps its height. */}
-        {repair && (
-          <View style={styles.repairMark} pointerEvents="none" accessibilityLabel={t('truckStatus.REPAIR', 'Ремонт')}>
-            <RepairIcon size={16} color={REPAIR_COLOR.fg} />
           </View>
         )}
         </View>
@@ -408,7 +416,8 @@ const styles = StyleSheet.create({
   cardTop: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm },
   unreadDot: { width: 8, height: 8, borderRadius: 4 },
   badgeWrap: { marginLeft: 'auto', position: 'relative', alignItems: 'center' },
-  repairMark: { position: 'absolute', top: '100%', marginTop: 4, alignSelf: 'center' },
+  copiedPill: { borderRadius: 8, paddingHorizontal: 8, paddingVertical: 3 },
+  copiedText: { fontSize: 11, fontWeight: '700' },
   badge: { borderRadius: 8, paddingHorizontal: Spacing.sm, paddingVertical: 4 },
   callBtn: { position: 'absolute', right: Spacing.md + 34 + Spacing.sm, bottom: Spacing.md, width: 34, height: 34, borderRadius: 17, borderWidth: StyleSheet.hairlineWidth, alignItems: 'center', justifyContent: 'center' },
   takeBtn: { position: 'absolute', right: Spacing.md, bottom: Spacing.md, width: 34, height: 34, borderRadius: 17, borderWidth: StyleSheet.hairlineWidth, alignItems: 'center', justifyContent: 'center' },
