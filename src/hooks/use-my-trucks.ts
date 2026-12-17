@@ -1,7 +1,8 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { TripStatus } from '@/constants/trip-status';
 import { api } from '@/lib/api';
+import { withLastMessageAt } from '@/lib/my-trucks-order';
 import { UserStatus } from '@/lib/auth-api';
 import { withTruckStatus } from '@/lib/truck-status';
 import { TruckNote, TruckStatus } from '@/lib/types';
@@ -24,8 +25,28 @@ export interface MyTruck {
   managerId?: string | null;
   manager?: { id: string; firstName: string; lastName: string | null } | null;
   /** Active (non-DELIVERED) trip, if any — only returned by /trucks/my. */
-  trips?: { id: string; status: TripStatus }[];
+  trips?: { id: string; status: TripStatus; orderNumber?: string | null }[];
   truckNotes?: { content: string; createdAt: string }[];
+  /** Newest chat message/file I can read (/trucks/my only); null = none. */
+  lastMessageAt?: string | null;
+}
+
+/**
+ * A new chat message for this truck: lift it to the top of My Trucks (the
+ * list is ordered by `lastMessageAt`). No truck id known → refetch instead.
+ */
+export function bumpMyTruck(
+  qc: QueryClient,
+  truckId: string | null | undefined,
+  at?: string | null,
+) {
+  if (!truckId) {
+    void qc.invalidateQueries({ queryKey: ['trucks-my'] });
+    return;
+  }
+  qc.setQueryData<MyTruck[]>(['trucks-my'], (prev) =>
+    withLastMessageAt(prev, truckId, at || new Date().toISOString()),
+  );
 }
 
 /**

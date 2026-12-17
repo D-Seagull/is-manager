@@ -16,6 +16,7 @@ import { enqueueMessage, onOutboxDelivered, undeliveredItems, useOutboxItems } f
 import { useAuthStore } from '@/store/auth';
 
 import { fullName } from "@/lib/format";
+import { bumpMyTruck } from '@/hooks/use-my-trucks';
 
 // History page size — matches the backend default `take` for trip messages.
 const PAGE_SIZE = 50;
@@ -256,6 +257,10 @@ export function useTripChat(
       const inSession =
         msg.session?.driverId === meId || msg.session?.managerId === meId;
       if (!isAdminRef.current && !inSession) return;
+      // My own sent message (and live ones) lift the truck in My Trucks.
+      if (inSession && !msg.isSystem) {
+        bumpMyTruck(qc, (msg as { trip?: { truckId?: string | null } }).trip?.truckId, msg.createdAt);
+      }
 
       // Synchronous check before setState — prevents duplicate adds when two
       // listeners fire with the same message before React commits the first update
@@ -299,6 +304,7 @@ export function useTripChat(
 
     const onNewDocument = (doc: DriverDocument) => {
       if (doc.tripId !== tripId) return;
+      bumpMyTruck(qc, null); // no truck id on the payload → refetch the list
       qc.setQueryData<DriverDocument[]>(documentKeys.trip(tripId), (old = []) =>
         old.some((d) => d.id === doc.id) ? old : [...old, doc],
       );

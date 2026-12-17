@@ -245,6 +245,7 @@
     "inviteHint": "Der Manager erhält eine E-Mail mit einem Passwort an die angegebene Adresse."
   },
   "myTrucks": {
+    "searchPlaceholder": "Suche nach Kennzeichen, Fahrer, Telefon, Auftragsnr.…",
     "empty": {
       "title": "Keine Lkw",
       "subtitle": "Ihnen ist noch kein Lkw zugewiesen."

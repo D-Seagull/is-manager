@@ -250,6 +250,7 @@
     "inviteHint": "Menedżer otrzyma e-mail z hasłem na podany adres."
   },
   "myTrucks": {
+    "searchPlaceholder": "Szukaj po numerze, kierowcy, telefonie, nr zlecenia…",
     "empty": {
       "title": "Brak ciężarówek",
       "subtitle": "Nie przypisano Ci jeszcze żadnej ciężarówki."

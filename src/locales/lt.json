@@ -250,6 +250,7 @@
     "inviteHint": "Vadovas gaus el. laišką su slaptažodžiu nurodytu adresu."
   },
   "myTrucks": {
+    "searchPlaceholder": "Ieškoti pagal numerį, vairuotoją, telefoną, užsakymo Nr.…",
     "empty": {
       "title": "Nėra vilkikų",
       "subtitle": "Jums dar nepriskirtas nė vienas vilkikas."
