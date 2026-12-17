@@ -575,6 +575,7 @@
     }
   },
   "truckStatus": {
+    "pick": "Vilkiko būsena",
     "ON_TRIP": "Kelyje",
     "REPAIR": "Remontas",
     "AVAILABLE": "Laisvas"

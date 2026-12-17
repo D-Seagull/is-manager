@@ -570,6 +570,7 @@
     }
   },
   "truckStatus": {
+    "pick": "LKW-Status",
     "ON_TRIP": "Unterwegs",
     "REPAIR": "Reparatur",
     "AVAILABLE": "Verfügbar"

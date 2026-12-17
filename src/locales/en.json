@@ -570,6 +570,7 @@
     }
   },
   "truckStatus": {
+    "pick": "Truck status",
     "ON_TRIP": "On trip",
     "REPAIR": "Repair",
     "AVAILABLE": "Available"
