@@ -47,7 +47,16 @@ export function bumpMyTruck(
   qc.setQueryData<MyTruck[]>(['trucks-my'], (prev) =>
     withLastMessageAt(prev, truckId, at || new Date().toISOString()),
   );
+  // Safety net: a few seconds later the server's order replaces the local
+  // guess (one refetch for a burst of messages).
+  if (reconcileTimer) clearTimeout(reconcileTimer);
+  reconcileTimer = setTimeout(() => {
+    reconcileTimer = null;
+    void qc.invalidateQueries({ queryKey: ['trucks-my'] });
+  }, RECONCILE_MS);
 }
+const RECONCILE_MS = 4000;
+let reconcileTimer: ReturnType<typeof setTimeout> | null = null;
 
 /**
  * Trucks assigned to the current user (GET /trucks/my). A MANAGER always has
