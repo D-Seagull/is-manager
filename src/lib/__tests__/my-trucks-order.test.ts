@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { sortMyTrucks, matchesMyTruck, withLastMessageAt } from '../my-trucks-order';
+import { sortMyTrucks, matchesMyTruck, withLastMessageAt, idleTruckIdForDriver } from '../my-trucks-order';
 
 describe("sortMyTrucks", () => {
   it("puts the newest message first, no-message trucks last by plate", () => {
@@ -50,4 +50,19 @@ describe("withLastMessageAt", () => {
     expect(withLastMessageAt(t, "1", "2026-12-01T00:00:00Z")![0].lastMessageAt).toBe("2026-12-02T00:00:00Z");
   });
   it("handles undefined cache", () => expect(withLastMessageAt(undefined, "1", "x")).toBeUndefined());
+});
+
+describe("idleTruckIdForDriver", () => {
+  const trucks = [
+    { id: "t1", currentDriver: { id: "d1" }, trips: [] },
+    { id: "t2", currentDriver: { id: "d2" }, trips: [{}] },
+  ];
+  it("finds the truck of a driver without a trip", () => {
+    expect(idleTruckIdForDriver(trucks, "d1")).toBe("t1");
+  });
+  it("ignores a driver whose truck has a trip, unknown peers and empty input", () => {
+    expect(idleTruckIdForDriver(trucks, "d2")).toBeUndefined();
+    expect(idleTruckIdForDriver(trucks, "x")).toBeUndefined();
+    expect(idleTruckIdForDriver(undefined, "d1")).toBeUndefined();
+  });
 });

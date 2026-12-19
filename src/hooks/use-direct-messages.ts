@@ -5,6 +5,7 @@ import { api } from '@/lib/api';
 import { getSocket } from '@/lib/socket';
 import { onOutboxDelivered, undeliveredItems, useOutboxItems } from '@/lib/outbox';
 import { useAuthStore } from '@/store/auth';
+import { bumpMyTruckByDriver } from '@/hooks/use-my-trucks';
 
 // History page size — matches the backend default `take` for direct messages.
 const DM_PAGE_SIZE = 50;
@@ -99,15 +100,32 @@ export function useDmUnreadSync() {
     const invalidate = () => {
       void queryClient.invalidateQueries({ queryKey: dmKeys.conversations });
     };
-    socket.on('new_direct_message', invalidate);
-    socket.on('new_direct_document', invalidate);
+    // A DM (text or file) with the driver of my truck without a trip lifts
+    // that truck in My trucks — its chat is this DM.
+    const onNew = (p?: {
+      senderId?: string;
+      receiverId?: string;
+      uploadedBy?: string;
+      otherUserId?: string;
+      createdAt?: string;
+    }) => {
+      invalidate();
+      const meId = useAuthStore.getState().user?.id;
+      const from = p?.senderId ?? p?.uploadedBy;
+      const to = p?.receiverId ?? p?.otherUserId;
+      if (!meId || !from || !to) return;
+      const peer = from === meId ? to : to === meId ? from : null;
+      if (peer) bumpMyTruckByDriver(queryClient, peer, p?.createdAt);
+    };
+    socket.on('new_direct_message', onNew);
+    socket.on('new_direct_document', onNew);
     socket.on('messages_read', invalidate);
     // Catch up after any (re)connect — events missed while the app was
     // backgrounded / the socket was down would otherwise only show on reload.
     socket.on('connect', invalidate);
     return () => {
-      socket.off('new_direct_message', invalidate);
-      socket.off('new_direct_document', invalidate);
+      socket.off('new_direct_message', onNew);
+      socket.off('new_direct_document', onNew);
       socket.off('messages_read', invalidate);
       socket.off('connect', invalidate);
     };

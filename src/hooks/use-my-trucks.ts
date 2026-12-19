@@ -2,7 +2,7 @@ import { QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/re
 
 import { TripStatus } from '@/constants/trip-status';
 import { api } from '@/lib/api';
-import { withLastMessageAt } from '@/lib/my-trucks-order';
+import { idleTruckIdForDriver, withLastMessageAt } from '@/lib/my-trucks-order';
 import { UserStatus } from '@/lib/auth-api';
 import { withTruckStatus } from '@/lib/truck-status';
 import { TruckNote, TruckStatus } from '@/lib/types';
@@ -47,7 +47,25 @@ export function bumpMyTruck(
   qc.setQueryData<MyTruck[]>(['trucks-my'], (prev) =>
     withLastMessageAt(prev, truckId, at || new Date().toISOString()),
   );
+  // Safety net: a few seconds later the server's order replaces the local
+  // guess (one refetch for a burst of messages).
+  if (reconcileTimer) clearTimeout(reconcileTimer);
+  reconcileTimer = setTimeout(() => {
+    reconcileTimer = null;
+    void qc.invalidateQueries({ queryKey: ['trucks-my'] });
+  }, RECONCILE_MS);
 }
+/** A DM with a driver lifts their truck when it has no trip (its chat is that DM). */
+export function bumpMyTruckByDriver(
+  qc: QueryClient,
+  driverId: string | null | undefined,
+  at?: string | null,
+) {
+  const truckId = idleTruckIdForDriver(qc.getQueryData<MyTruck[]>(['trucks-my']), driverId);
+  if (truckId) bumpMyTruck(qc, truckId, at);
+}
+const RECONCILE_MS = 4000;
+let reconcileTimer: ReturnType<typeof setTimeout> | null = null;
 
 /**
  * Trucks assigned to the current user (GET /trucks/my). A MANAGER always has

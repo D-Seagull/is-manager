@@ -18,6 +18,7 @@ import { Colors, Radius, Spacing } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { type MyTruck, useUpdateTruck } from '@/hooks/use-my-trucks';
 import { useTripUnread } from '@/hooks/use-notifications';
+import { useConversations } from '@/hooks/use-direct-messages';
 import { fullName } from '@/lib/format';
 import { bottomBarPadding } from '@/lib/insets';
 import { isRepair, REPAIR_COLOR, truckStatusStyle } from '@/lib/truck-status';
@@ -75,7 +76,20 @@ export function TruckCard({
   // Unread trip-chat messages on this truck — every trip, as on the web (the
   // list also sorts by this, so a truck that floats up always shows why).
   const { data: tripUnread } = useTripUnread();
-  const unreadItem = tripUnread?.items.find((i) => i.truckId === truck.id);
+  const tripUnreadItem = tripUnread?.items.find((i) => i.truckId === truck.id);
+  // My truck without a trip: its chat is the DM with the driver, so that
+  // conversation's unread count and last message mark the card instead.
+  const { data: conversations } = useConversations();
+  const dm =
+    mine && !activeTrip && driver
+      ? conversations?.find((cv) => cv.user.id === driver.id && cv.unreadCount > 0)
+      : undefined;
+  const unreadItem = dm
+    ? {
+        totalUnread: dm.unreadCount,
+        latestMessage: { senderName: fullName(dm.user), content: dm.lastMessage?.content ?? '' },
+      }
+    : tripUnreadItem;
   const unread = unreadItem?.totalUnread ?? 0;
   const hasUnread = unread > 0;
   const latest = hasUnread ? unreadItem?.latestMessage : null;
