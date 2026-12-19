@@ -440,7 +440,9 @@
     "date": "Date",
     "from": "from",
     "to": "to",
-    "changeType": "Change type"
+    "changeType": "Change type",
+    "parkingName": "Parking name (e.g. Saverne)",
+    "crossingName": "Ferry / train / tunnel"
   },
   "sys": {
     "driverAssigned": "Driver {{name}} assigned to truck {{plate}}",
@@ -461,12 +463,17 @@
       "route": "Route",
       "loading": "Loading",
       "unloading": "Unloading",
-      "waypoint": "Waypoint"
+      "waypoint": "Waypoint",
+      "parking": "Parking",
+      "crossing": "Crossing"
     },
     "waypointPreset": {
       "customs": "Customs",
       "parking": "Parking",
-      "fuel": "Fuel"
+      "fuel": "Fuel",
+      "ferry": "Ferry",
+      "train": "Train",
+      "tunnel": "Tunnel"
     },
     "reassign": {
       "title": "Reassign truck",
@@ -490,6 +497,13 @@
       "reassignNoTrucks": "No free trucks available",
       "reassignConfirm": "Reassign",
       "reassignBack": "Back"
+    },
+    "conditionsLabel": "Conditions",
+    "conditions": {
+      "ADR": "ADR",
+      "TEMPERATURE": "Temperature control",
+      "PALLET_EXCHANGE": "Pallet exchange",
+      "STRAPS": "Straps"
     }
   },
   "tripChat": {

@@ -27,21 +27,39 @@ import { useUpdateTripStatus } from '@/hooks/use-trips';
 import { useUser } from '@/store/auth';
 import { formatStopWindow } from '@/lib/format';
 import { TripStop } from '@/lib/types';
+import { knownConditions, stopColor, stopIcon, stopLabel } from '@/lib/stop-types';
 import { TripFinanceLine } from '@/components/trip-finance';
 
-const LOAD_COLOR = '#10B981';
-const UNLOAD_COLOR = '#EF4444';
-const WAYPOINT_COLOR = '#F59E0B';
+const NOTES_COLOR = '#EF4444';
 
 function stopMeta(
   s: TripStop,
   t: TFunction,
 ): { color: string; icon: keyof typeof Ionicons.glyphMap; label: string } {
-  if (s.type === 'LOADING')
-    return { color: LOAD_COLOR, icon: 'ellipse-outline', label: t('trip.stops.loading', 'Завантаження') };
-  if (s.type === 'UNLOADING')
-    return { color: UNLOAD_COLOR, icon: 'location', label: t('trip.stops.unloading', 'Розвантаження') };
-  return { color: WAYPOINT_COLOR, icon: 'flag-outline', label: s.name || t('trip.stops.waypoint', 'Додаткова зупинка') };
+  return { color: stopColor(s.type), icon: stopIcon(s.type), label: stopLabel(s, t) };
+}
+
+/** Trip conditions as chips (ADR, temperature …) — same as the driver app. */
+function ConditionChips({
+  conditions,
+  c,
+  t,
+}: {
+  conditions?: string[];
+  c: (typeof Colors)['light'];
+  t: TFunction;
+}) {
+  const known = knownConditions(conditions);
+  if (known.length === 0) return null;
+  return (
+    <View style={styles.conditionsRow}>
+      {known.map((k) => (
+        <View key={k} style={[styles.conditionChip, { borderColor: c.border, backgroundColor: c.muted }]}>
+          <Text style={[styles.conditionText, { color: c.foreground }]}>{t(`trip.conditions.${k}`)}</Text>
+        </View>
+      ))}
+    </View>
+  );
 }
 
 async function copyToClipboard(value: string) {
@@ -138,9 +156,10 @@ export function TripHeader({ tripId }: { tripId: string }) {
           {trip.stops.map((s, i) => (
             <StopBlock key={s.id} stop={s} index={i} count={trip.stops.length} t={t} />
           ))}
+          <ConditionChips conditions={trip.conditions} c={c} t={t} />
           {trip.notes ? (
             <View style={[styles.notes, { borderTopColor: c.border }]}>
-              <Text style={[styles.notesText, { color: UNLOAD_COLOR }]}>{trip.notes}</Text>
+              <Text style={[styles.notesText, { color: NOTES_COLOR }]}>{trip.notes}</Text>
             </View>
           ) : null}
           {/* Managers only: the order file and the money side */}
@@ -303,4 +322,7 @@ const styles = StyleSheet.create({
   chipText: { fontSize: 12, flexShrink: 1 },
   notes: { borderTopWidth: StyleSheet.hairlineWidth, paddingTop: Spacing.sm },
   notesText: { fontSize: 13, fontWeight: '500' },
+  conditionsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, paddingVertical: Spacing.xs },
+  conditionChip: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 8, borderWidth: StyleSheet.hairlineWidth },
+  conditionText: { fontSize: 12, fontWeight: '600' },
 });

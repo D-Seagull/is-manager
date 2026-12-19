@@ -445,7 +445,9 @@
     "date": "Data",
     "from": "nuo",
     "to": "iki",
-    "changeType": "Keisti tipą"
+    "changeType": "Keisti tipą",
+    "parkingName": "Aikštelės pavadinimas (pvz. Saverne)",
+    "crossingName": "Keltas / traukinys / tunelis"
   },
   "sys": {
     "driverAssigned": "Vairuotojas {{name}} priskirtas vilkikui {{plate}}",
@@ -466,12 +468,17 @@
       "route": "Maršrutas",
       "loading": "Pakrovimas",
       "unloading": "Iškrovimas",
-      "waypoint": "Papildomas sustojimas"
+      "waypoint": "Papildomas sustojimas",
+      "parking": "Stovėjimo aikštelė",
+      "crossing": "Perkėla"
     },
     "waypointPreset": {
       "customs": "Muitinė",
       "parking": "Stovėjimas",
-      "fuel": "Degalinė"
+      "fuel": "Degalinė",
+      "ferry": "Keltas",
+      "train": "Traukinys",
+      "tunnel": "Tunelis"
     },
     "reassign": {
       "title": "Keisti vilkiką",
@@ -495,6 +502,13 @@
       "reassignNoTrucks": "Nėra laisvų vilkikų",
       "reassignConfirm": "Perskirti",
       "reassignBack": "Atgal"
+    },
+    "conditionsLabel": "Sąlygos",
+    "conditions": {
+      "ADR": "ADR",
+      "TEMPERATURE": "Temperatūros režimas",
+      "PALLET_EXCHANGE": "Padėklų mainai",
+      "STRAPS": "Diržai"
     }
   },
   "tripChat": {

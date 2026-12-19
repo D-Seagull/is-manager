@@ -440,7 +440,9 @@
     "date": "Datum",
     "from": "von",
     "to": "bis",
-    "changeType": "Typ ändern"
+    "changeType": "Typ ändern",
+    "parkingName": "Name des Parkplatzes (z. B. Saverne)",
+    "crossingName": "Fähre / Zug / Tunnel"
   },
   "sys": {
     "driverAssigned": "Fahrer {{name}} dem Lkw {{plate}} zugewiesen",
@@ -461,12 +463,17 @@
       "route": "Route",
       "loading": "Beladung",
       "unloading": "Entladung",
-      "waypoint": "Zwischenstopp"
+      "waypoint": "Zwischenstopp",
+      "parking": "Parkplatz",
+      "crossing": "Überfahrt"
     },
     "waypointPreset": {
       "customs": "Zoll",
       "parking": "Parken",
-      "fuel": "Tanken"
+      "fuel": "Tanken",
+      "ferry": "Fähre",
+      "train": "Zug",
+      "tunnel": "Tunnel"
     },
     "reassign": {
       "title": "Fahrzeug wechseln",
@@ -490,6 +497,13 @@
       "reassignNoTrucks": "Keine freien Fahrzeuge",
       "reassignConfirm": "Umplanen",
       "reassignBack": "Zurück"
+    },
+    "conditionsLabel": "Bedingungen",
+    "conditions": {
+      "ADR": "ADR",
+      "TEMPERATURE": "Temperaturführung",
+      "PALLET_EXCHANGE": "Palettentausch",
+      "STRAPS": "Gurte"
     }
   },
   "tripChat": {

@@ -24,6 +24,7 @@ import { useUser } from '@/store/auth';
 import { formatDate } from '@/lib/format-date';
 import { fullName } from '@/lib/format';
 import { currentTrip } from '@/lib/trip-order';
+import { hasStopName, stopColor, stopIcon, stopLabel } from '@/lib/stop-types';
 import { Trip } from '@/lib/types';
 import { apiErrorMessage } from '@/lib/api-error';
 
@@ -254,13 +255,9 @@ function TripRow({ trip, truckId, variant, onOpen }: { trip: Trip; truckId: stri
           ) : (
             trip.stops.map((s) => (
               <View key={s.id} style={styles.stopLine}>
-                <Ionicons
-                  name="location"
-                  size={12}
-                  color={s.type === 'LOADING' ? '#10B981' : s.type === 'WAYPOINT' ? '#F59E0B' : '#EF4444'}
-                />
+                <Ionicons name={stopIcon(s.type)} size={12} color={stopColor(s.type)} />
                 <Text style={{ fontSize: 12, color: c.mutedForeground, flex: 1 }} numberOfLines={1}>
-                  {s.type === 'WAYPOINT' && s.name ? `${s.name}: ` : ''}
+                  {hasStopName(s.type) && s.name ? `${stopLabel(s, t)}: ` : ''}
                   {s.address || '—'}
                 </Text>
               </View>

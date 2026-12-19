@@ -445,7 +445,9 @@
     "date": "Дата",
     "from": "з",
     "to": "до",
-    "changeType": "Змінити тип"
+    "changeType": "Змінити тип",
+    "parkingName": "Назва паркінгу (напр. Saverne)",
+    "crossingName": "Пором / потяг / тунель"
   },
   "sys": {
     "driverAssigned": "До вантажівки {{plate}} призначений водій {{name}}",
@@ -466,12 +468,17 @@
       "route": "Маршрут",
       "loading": "Завантаження",
       "unloading": "Розвантаження",
-      "waypoint": "Додаткова зупинка"
+      "waypoint": "Додаткова зупинка",
+      "parking": "Паркінг",
+      "crossing": "Переправа"
     },
     "waypointPreset": {
       "customs": "Митниця",
       "parking": "Паркінг",
-      "fuel": "Заправка"
+      "fuel": "Заправка",
+      "ferry": "Пором",
+      "train": "Потяг",
+      "tunnel": "Тунель"
     },
     "reassign": {
       "title": "Перепризначити вантажівку",
@@ -495,6 +502,13 @@
       "reassignNoTrucks": "Немає вільних вантажівок",
       "reassignConfirm": "Переназначити",
       "reassignBack": "Назад"
+    },
+    "conditionsLabel": "Умови",
+    "conditions": {
+      "ADR": "ADR",
+      "TEMPERATURE": "Температурний режим",
+      "PALLET_EXCHANGE": "Обмін палет",
+      "STRAPS": "Ремені"
     }
   },
   "tripChat": {

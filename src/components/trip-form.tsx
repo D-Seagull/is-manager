@@ -30,6 +30,17 @@ import {
 } from '@/hooks/use-trips';
 import { deriveTripTitle, fullName } from '@/lib/format';
 import { StopType, Trip } from '@/lib/types';
+import {
+  hasStopName,
+  overnightEndDate,
+  STOP_TYPES,
+  stopColor,
+  stopIcon,
+  stopLabel,
+  stopTypeLabel,
+  toggleCondition,
+  TRIP_CONDITIONS,
+} from '@/lib/stop-types';
 import { HourScale } from '@/components/hour-scale';
 import { OrderDraftNotice, OrderImportBox, StopReviewNote } from '@/components/order-import-box';
 import { FinanceFields } from '@/components/trip-finance';
@@ -52,18 +63,18 @@ import {
   type OrderSourceInput,
 } from '@/lib/order-import';
 
-const STOP_COLOR: Record<StopType, string> = {
-  LOADING: '#10B981',
-  UNLOADING: '#EF4444',
-  WAYPOINT: '#F59E0B',
+// Quick names for a stop that carries its own label.
+const NAME_PRESETS: Partial<Record<StopType, readonly string[]>> = {
+  WAYPOINT: ['customs', 'fuel'],
+  CROSSING: ['ferry', 'train', 'tunnel'],
 };
-const STOP_ICON: Record<StopType, keyof typeof Ionicons.glyphMap> = {
-  LOADING: 'ellipse-outline',
-  UNLOADING: 'location',
-  WAYPOINT: 'flag-outline',
+const PRESET_FALLBACK: Record<string, string> = {
+  customs: 'Митниця',
+  fuel: 'Заправка',
+  ferry: 'Пором',
+  train: 'Потяг',
+  tunnel: 'Тунель',
 };
-const STOP_TYPES: StopType[] = ['LOADING', 'UNLOADING', 'WAYPOINT'];
-const WAYPOINT_PRESETS = ['customs', 'parking', 'fuel'] as const;
 
 type StopRowData = {
   type: StopType;
@@ -74,6 +85,8 @@ type StopRowData = {
   windowDate: string;
   windowStart: string;
   windowEnd: string;
+  /** Overnight window end date (parking); kept as is on edit. */
+  windowEndDate?: string;
   /** Read from a transport order and flagged for a look ("fill from order"). */
   review?: { note: string | null; page: number | null } | null;
 };
@@ -97,15 +110,11 @@ function seedStops(trip: Trip | null | undefined): StopRowData[] {
     name: s.name ?? '',
     address: s.address ?? '', ref: s.ref ?? '', coords: s.coords ?? '',
     windowDate: s.windowDate ?? '', windowStart: s.windowStart ?? '', windowEnd: s.windowEnd ?? '',
+    windowEndDate: s.windowEndDate ?? '',
   }));
   return rows.length ? rows : [emptyStop('LOADING'), emptyStop('UNLOADING')];
 }
 
-const stopTypeLabel = (type: StopType, t: TFunction) => {
-  if (type === 'LOADING') return t('trip.stops.loading', 'Завантаження');
-  if (type === 'UNLOADING') return t('trip.stops.unloading', 'Розвантаження');
-  return t('trip.stops.waypoint', 'Додаткова зупинка');
-};
 
 const pad = (n: number) => String(n).padStart(2, '0');
 const fmtDate = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
@@ -156,6 +165,7 @@ export function TripForm({
   const [tripName, setTripName] = useState('');
   const [orderNumber, setOrderNumber] = useState('');
   const [notes, setNotes] = useState('');
+  const [conditions, setConditions] = useState<string[]>([]);
   // "Fill from order" (new trips only): where the draft came from, its
   // warnings, the create's idempotency key, and the managers-only finance.
   const [finance, setFinance] = useState<FinanceFormData>(emptyFinance());
@@ -193,6 +203,7 @@ export function TripForm({
         setDriverId(trip.driver?.id ?? '');
         setOrderNumber(trip.orderNumber ?? '');
         setNotes(trip.notes ?? '');
+        setConditions(trip.conditions ?? []);
         setStops(seedStops(trip));
         setTripName(trip.title ?? '');
       } else {
@@ -200,6 +211,7 @@ export function TripForm({
         setTripName('');
         setOrderNumber('');
         setNotes('');
+        setConditions([]);
         setStops(seedStops(null));
       }
       setFinance(emptyFinance());
@@ -219,6 +231,7 @@ export function TripForm({
   const applyOrderDraft = (draft: OrderDraft, source: OrderSourceInput) => {
     if (draft.orderNumber) setOrderNumber(draft.orderNumber);
     if (draft.notes) setNotes(draft.notes);
+    if (draft.conditions?.length) setConditions(draft.conditions);
     if (draft.stops.length) {
       isNameEdited.current = false; // the name follows the new addresses
       setStops(draftToStops(draft));
@@ -297,9 +310,10 @@ export function TripForm({
     stops.map((s, i) => ({
       type: s.type,
       order: i,
-      name: s.type === 'WAYPOINT' ? s.name || undefined : undefined,
+      name: hasStopName(s.type) ? s.name || undefined : undefined,
       address: s.address || undefined, ref: s.ref || undefined, coords: s.coords || undefined,
       windowDate: s.windowDate || undefined, windowStart: s.windowStart || undefined, windowEnd: s.windowEnd || undefined,
+      windowEndDate: overnightEndDate(s),
     }));
 
   const handleSave = async () => {
@@ -320,6 +334,7 @@ export function TripForm({
           id: trip.id,
           title: tripName.trim() || undefined,
           notes: notes || null,
+          conditions,
           orderNumber: orderNumber || null,
           stops: built,
         });
@@ -330,7 +345,7 @@ export function TripForm({
         const title = tripName.trim() || t('truckPanel.newTrip.tripFallbackName', 'Новий рейс');
         result = await createTrip.mutateAsync({
           title, driverId, truckId,
-          notes: notes || undefined, orderNumber: orderNumber || undefined, stops: built,
+          notes: notes || undefined, conditions, orderNumber: orderNumber || undefined, stops: built,
           importKey: importKey ?? undefined,
         });
         // Finance and the order file go after the trip exists (managers
@@ -457,6 +472,28 @@ export function TripForm({
             <InsertRow c={c} onPress={() => setTypeMenu({ mode: 'insert', idx: stops.length })} />
           </View>
 
+          {/* Conditions — chips the driver sees (ADR, temperature …) */}
+          <Field label={t('trip.conditionsLabel', 'Умови')} c={c}>
+            <View style={styles.presetRow}>
+              {TRIP_CONDITIONS.map((k) => {
+                const on = conditions.includes(k);
+                return (
+                  <Pressable
+                    key={k}
+                    accessibilityRole="checkbox"
+                    accessibilityState={{ checked: on }}
+                    onPress={() => setConditions((prev) => toggleCondition(prev, k))}
+                    style={[styles.presetChip, { borderColor: on ? c.primary : c.border, backgroundColor: on ? `${c.primary}1A` : c.card }]}
+                  >
+                    <Text style={{ fontSize: 12, color: on ? c.primary : c.foreground, fontWeight: on ? '700' : '400' }}>
+                      {t(`trip.conditions.${k}`)}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+          </Field>
+
           {/* Notes */}
           <Field label={t('truckPanel.newTrip.notesLabel', 'Нотатки')} c={c}>
             <TextInput value={notes} onChangeText={setNotes} placeholder="…" placeholderTextColor={c.mutedForeground} multiline style={[styles.input, { minHeight: 70, textAlignVertical: 'top', backgroundColor: c.card, borderColor: c.border, color: c.foreground }]} />
@@ -520,7 +557,7 @@ export function TripForm({
                 }}
                 style={({ pressed }) => [styles.sheetItem, { backgroundColor: pressed ? c.muted : 'transparent' }]}
               >
-                <Ionicons name={STOP_ICON[tp]} size={18} color={STOP_COLOR[tp]} />
+                <Ionicons name={stopIcon(tp)} size={18} color={stopColor(tp)} />
                 <Text style={{ flex: 1, color: c.foreground, fontSize: 15 }}>{stopTypeLabel(tp, t)}</Text>
               </Pressable>
             ))}
@@ -572,14 +609,15 @@ function StopCard({
   openPicker: (kind: 'date' | 'start' | 'end') => void;
   onChangeType: () => void;
 }) {
-  const color = STOP_COLOR[stop.type];
-  const label = stop.type === 'WAYPOINT' ? stop.name || stopTypeLabel('WAYPOINT', t) : stopTypeLabel(stop.type, t);
+  const color = stopColor(stop.type);
+  const label = stopLabel(stop, t);
+  const presets = NAME_PRESETS[stop.type] ?? [];
   return (
     <View style={[styles.stopCard, { backgroundColor: `${color}14`, borderColor: `${color}40` }]}>
       {/* Header: type label (tap to change type) + reorder + delete */}
       <View style={styles.stopTop}>
         <Pressable onPress={onChangeType} hitSlop={6} style={styles.stopHeaderLabel}>
-          <Ionicons name={STOP_ICON[stop.type]} size={14} color={color} />
+          <Ionicons name={stopIcon(stop.type)} size={14} color={color} />
           <Text style={{ fontSize: 12, fontWeight: '700', color }} numberOfLines={1}>
             {index + 1}. {label}
           </Text>
@@ -600,26 +638,34 @@ function StopCard({
         </View>
       </View>
 
-      {/* Waypoint name + presets */}
-      {stop.type === 'WAYPOINT' && (
+      {/* Name (customs, the parking's name, the kind of crossing) + presets */}
+      {hasStopName(stop.type) && (
         <View style={{ gap: Spacing.xs }}>
           <TextInput
             value={stop.name}
             onChangeText={(v) => setStop(index, { name: v })}
-            placeholder={t('stopRow.name', 'Назва точки (напр. Кастомс)')}
+            placeholder={
+              stop.type === 'PARKING'
+                ? t('stopRow.parkingName', 'Назва паркінгу (напр. Saverne)')
+                : stop.type === 'CROSSING'
+                  ? t('stopRow.crossingName', 'Пором / потяг / тунель')
+                  : t('stopRow.name', 'Назва точки (напр. Кастомс)')
+            }
             placeholderTextColor={c.mutedForeground}
             style={[styles.stopInput, { backgroundColor: c.card, borderColor: c.border, color: c.foreground }]}
           />
-          <View style={styles.presetRow}>
-            {WAYPOINT_PRESETS.map((key) => {
-              const label = t(`trip.waypointPreset.${key}`, key === 'customs' ? 'Кастомс' : key === 'parking' ? 'Паркінг' : 'Заправка');
+          {presets.length > 0 && (
+            <View style={styles.presetRow}>
+            {presets.map((key) => {
+              const label = t(`trip.waypointPreset.${key}`, PRESET_FALLBACK[key]);
               return (
                 <Pressable key={key} onPress={() => setStop(index, { name: label })} style={[styles.presetChip, { borderColor: c.border, backgroundColor: c.card }]}>
                   <Text style={{ fontSize: 12, color: c.foreground }}>{label}</Text>
                 </Pressable>
               );
             })}
-          </View>
+            </View>
+          )}
         </View>
       )}
 

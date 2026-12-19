@@ -445,7 +445,9 @@
     "date": "Дата",
     "from": "с",
     "to": "до",
-    "changeType": "Изменить тип"
+    "changeType": "Изменить тип",
+    "parkingName": "Название паркинга (напр. Saverne)",
+    "crossingName": "Паром / поезд / тоннель"
   },
   "sys": {
     "driverAssigned": "Водитель {{name}} назначен на грузовик {{plate}}",
@@ -466,12 +468,17 @@
       "route": "Маршрут",
       "loading": "Загрузка",
       "unloading": "Разгрузка",
-      "waypoint": "Доп. остановка"
+      "waypoint": "Доп. остановка",
+      "parking": "Паркинг",
+      "crossing": "Переправа"
     },
     "waypointPreset": {
       "customs": "Таможня",
       "parking": "Парковка",
-      "fuel": "Заправка"
+      "fuel": "Заправка",
+      "ferry": "Паром",
+      "train": "Поезд",
+      "tunnel": "Тоннель"
     },
     "reassign": {
       "title": "Переназначить машину",
@@ -495,6 +502,13 @@
       "reassignNoTrucks": "Нет свободных машин",
       "reassignConfirm": "Переназначить",
       "reassignBack": "Назад"
+    },
+    "conditionsLabel": "Условия",
+    "conditions": {
+      "ADR": "ADR",
+      "TEMPERATURE": "Температурный режим",
+      "PALLET_EXCHANGE": "Обмен паллет",
+      "STRAPS": "Ремни"
     }
   },
   "tripChat": {

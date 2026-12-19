@@ -18,7 +18,8 @@ import { useTripDocuments } from '@/hooks/use-documents';
 import { useDeleteTrip, useRestoreTrip, useTrips } from '@/hooks/use-trips';
 import { openRemoteFile } from '@/lib/open-file';
 import { fullName } from '@/lib/format';
-import { StopType, Trip } from '@/lib/types';
+import { stopColor, stopIcon, stopLabel } from '@/lib/stop-types';
+import { Trip } from '@/lib/types';
 import { useUser } from '@/store/auth';
 import { apiErrorMessage } from '@/lib/api-error';
 
@@ -104,7 +105,6 @@ export default function TripsScreen() {
   );
 }
 
-const STOP_COLOR: Record<StopType, string> = { LOADING: '#10B981', UNLOADING: '#EF4444', WAYPOINT: '#F59E0B' };
 
 function TripRow({ trip, c, t }: { trip: Trip; c: (typeof Colors)['light']; t: TFunction }) {
   const [expanded, setExpanded] = useState(false);
@@ -174,10 +174,6 @@ function TripRow({ trip, c, t }: { trip: Trip; c: (typeof Colors)['light']; t: T
     );
   };
 
-  const stopLabel = (s: Trip['stops'][number]) => {
-    if (s.type === 'WAYPOINT') return s.name || t('trip.stops.waypoint', 'Проміжна точка');
-    return s.type === 'LOADING' ? t('trip.stops.loading', 'Завантаження') : t('trip.stops.unloading', 'Розвантаження');
-  };
 
   return (
     <Pressable
@@ -243,9 +239,9 @@ function TripRow({ trip, c, t }: { trip: Trip; c: (typeof Colors)['light']; t: T
           ) : (
             trip.stops.map((s, i) => (
               <View key={s.id ?? i} style={styles.stopRow}>
-                <Ionicons name="location" size={13} color={STOP_COLOR[s.type]} style={{ marginTop: 1 }} />
+                <Ionicons name={stopIcon(s.type)} size={13} color={stopColor(s.type)} style={{ marginTop: 1 }} />
                 <View style={{ flex: 1, minWidth: 0 }}>
-                  <Text style={{ fontSize: 12, fontWeight: '600', color: STOP_COLOR[s.type] }}>{stopLabel(s)}</Text>
+                  <Text style={{ fontSize: 12, fontWeight: '600', color: stopColor(s.type) }}>{stopLabel(s, t)}</Text>
                   <Text style={{ fontSize: 13, color: c.foreground }}>{s.address || '—'}</Text>
                 </View>
               </View>

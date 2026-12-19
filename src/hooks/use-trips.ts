@@ -14,6 +14,7 @@ export interface StopFormData {
   windowDate?: string; // "YYYY-MM-DD"
   windowStart?: string; // "HH:mm"
   windowEnd?: string; // "HH:mm"
+  windowEndDate?: string; // "YYYY-MM-DD", overnight windows
 }
 
 export interface CreateTripPayload {
@@ -21,6 +22,7 @@ export interface CreateTripPayload {
   driverId: string;
   truckId: string;
   notes?: string;
+  conditions?: string[];
   orderNumber?: string;
   stops: StopFormData[];
   /** "Fill from order": same key again returns the trip already created. */
@@ -75,16 +77,18 @@ export function useUpdateTripInfo(truckId: string) {
       id,
       title,
       notes,
+      conditions,
       orderNumber,
       stops,
     }: {
       id: string;
       title?: string | null;
       notes?: string | null;
+      conditions?: string[];
       orderNumber?: string | null;
       stops: StopFormData[];
     }) => {
-      const res = await api.patch(`/trips/${id}/info`, { title, notes, orderNumber, stops });
+      const res = await api.patch(`/trips/${id}/info`, { title, notes, conditions, orderNumber, stops });
       return res.data as Trip;
     },
     onSuccess: (trip) => {
