@@ -2,7 +2,7 @@ import { QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/re
 
 import { TripStatus } from '@/constants/trip-status';
 import { api } from '@/lib/api';
-import { withLastMessageAt } from '@/lib/my-trucks-order';
+import { idleTruckIdForDriver, withLastMessageAt } from '@/lib/my-trucks-order';
 import { UserStatus } from '@/lib/auth-api';
 import { withTruckStatus } from '@/lib/truck-status';
 import { TruckNote, TruckStatus } from '@/lib/types';
@@ -54,6 +54,15 @@ export function bumpMyTruck(
     reconcileTimer = null;
     void qc.invalidateQueries({ queryKey: ['trucks-my'] });
   }, RECONCILE_MS);
+}
+/** A DM with a driver lifts their truck when it has no trip (its chat is that DM). */
+export function bumpMyTruckByDriver(
+  qc: QueryClient,
+  driverId: string | null | undefined,
+  at?: string | null,
+) {
+  const truckId = idleTruckIdForDriver(qc.getQueryData<MyTruck[]>(['trucks-my']), driverId);
+  if (truckId) bumpMyTruck(qc, truckId, at);
 }
 const RECONCILE_MS = 4000;
 let reconcileTimer: ReturnType<typeof setTimeout> | null = null;

@@ -67,3 +67,15 @@ export function withLastMessageAt<T extends { id: string; lastMessageAt?: string
       : t,
   );
 }
+
+/**
+ * The truck a direct message belongs to in My Trucks: the one this peer
+ * drives while it has no trip (its chat is then the DM with the driver).
+ */
+export function idleTruckIdForDriver(
+  trucks: { id: string; currentDriver?: { id: string } | null; trips?: unknown[] }[] | undefined,
+  driverId: string | null | undefined,
+): string | undefined {
+  if (!trucks || !driverId) return undefined;
+  return trucks.find((t) => !t.trips?.length && t.currentDriver?.id === driverId)?.id;
+}
