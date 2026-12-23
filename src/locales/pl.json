@@ -343,6 +343,10 @@
     }
   },
   "settings": {
+    "phone": {
+      "title": "Telefon",
+      "formatError": "Wprowadź w formacie międzynarodowym, np. +48501234567"
+    },
     "name": {
       "title": "Imię",
       "first": "Imię",

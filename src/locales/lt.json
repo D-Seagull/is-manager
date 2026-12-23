@@ -343,6 +343,10 @@
     }
   },
   "settings": {
+    "phone": {
+      "title": "Telefonas",
+      "formatError": "Įveskite tarptautiniu formatu, pvz., +48501234567"
+    },
     "name": {
       "title": "Vardas",
       "first": "Vardas",

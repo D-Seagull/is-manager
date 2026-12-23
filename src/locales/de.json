@@ -338,6 +338,10 @@
     }
   },
   "settings": {
+    "phone": {
+      "title": "Telefon",
+      "formatError": "Im internationalen Format eingeben, z. B. +48501234567"
+    },
     "name": {
       "title": "Name",
       "first": "Vorname",
