@@ -61,6 +61,9 @@ const LANGUAGE_LABELS: Record<UILocale, string> = {
 // picking one keeps the manager's chat language in step. German is UI-only.
 const CHAT_LANGS: AppLanguage[] = ['EN', 'UK', 'PL', 'LT', 'RU'];
 
+// Same loose check as the web account form; the server strips the formatting.
+const PHONE_REGEX = /^\+?[\d\s\-()]{8,20}$/;
+
 export default function AccountScreen() {
   const { t, i18n } = useTranslation();
   const c = Colors[useColorScheme() ?? 'light'];
@@ -71,6 +74,7 @@ export default function AccountScreen() {
 
   const [firstName, setFirstName] = useState(user?.firstName ?? '');
   const [lastName, setLastName] = useState(user?.lastName ?? '');
+  const [phone, setPhone] = useState(user?.phone ?? '');
   // Reflects the LIVE app language (device locale, or an explicit pick), not the
   // server value — the picker below applies + persists changes itself.
   const [uiLocale, setUiLocale] = useState<UILocale>(
@@ -116,16 +120,20 @@ export default function AccountScreen() {
     if (user) {
       setFirstName(user.firstName ?? '');
       setLastName(user.lastName ?? '');
+      setPhone(user.phone ?? '');
     }
   }
 
   // Language is applied + persisted by the picker itself, so it is intentionally
   // NOT part of the profile save/dirty check.
-  const isProfileDirty =
-    firstName.trim() !== (user?.firstName ?? '') ||
-    (lastName.trim() || null) !== (user?.lastName ?? null);
+  const firstNameDirty = firstName.trim() !== (user?.firstName ?? '');
+  const lastNameDirty = (lastName.trim() || null) !== (user?.lastName ?? null);
+  const phoneDirty = phone.trim() !== (user?.phone ?? '');
+  // A number can be added or changed, not cleared (the server has no "remove").
+  const phoneValid = !phoneDirty || PHONE_REGEX.test(phone.trim());
+  const isProfileDirty = firstNameDirty || lastNameDirty || phoneDirty;
   const canSaveProfile =
-    firstName.trim().length >= 1 && isProfileDirty && !savingProfile;
+    firstName.trim().length >= 1 && phoneValid && isProfileDirty && !savingProfile;
 
   // Apply an explicit language pick immediately (live UI + local persistence via
   // setAppLanguage) and persist it to the server for web/cross-device parity.
@@ -149,15 +157,21 @@ export default function AccountScreen() {
     if (!canSaveProfile) return;
     setSavingProfile(true);
     try {
+      // Only what changed: an untouched name must not block a phone change.
       const me = await updateMe({
-        firstName: firstName.trim(),
-        lastName: lastName.trim() || null,
+        ...(firstNameDirty && { firstName: firstName.trim() }),
+        ...(lastNameDirty && { lastName: lastName.trim() || null }),
+        ...(phoneDirty && { phone: phone.trim() }),
       });
       setUser(me);
       setSavedHint(true);
       setTimeout(() => setSavedHint(false), 2000);
     } catch (err) {
-      Alert.alert(t('common.error', 'Помилка'), t('settings.errors.saveProfile', 'Не вдалося зберегти'));
+      // The server's reason (e.g. the number is already in use).
+      Alert.alert(
+        t('common.error', 'Помилка'),
+        apiErrorMessage(err, t('settings.errors.saveProfile', 'Не вдалося зберегти')),
+      );
       console.warn('[account] updateMe failed', err);
     } finally {
       setSavingProfile(false);
@@ -370,7 +384,36 @@ export default function AccountScreen() {
           </View>
         </SectionCard>
 
-        {/* Save — profile (name) changes; language saves itself on pick. */}
+        {/* Phone */}
+        <SectionCard colors={c} title={t('settings.phone.title', 'Телефон')}>
+          <View style={{ gap: Spacing.sm }}>
+            <TextInput
+              style={[
+                styles.input,
+                {
+                  backgroundColor: c.card,
+                  borderColor: phoneValid ? c.border : c.destructive,
+                  color: c.foreground,
+                },
+              ]}
+              value={phone}
+              onChangeText={setPhone}
+              placeholder="+48501234567"
+              placeholderTextColor={c.mutedForeground}
+              keyboardType="phone-pad"
+              autoComplete="tel"
+              textContentType="telephoneNumber"
+              accessibilityLabel={t('settings.phone.title', 'Телефон')}
+            />
+            {!phoneValid && (
+              <Text style={{ fontSize: 12, color: c.destructive }}>
+                {t('settings.phone.formatError', 'Введіть у міжнародному форматі, напр. +48501234567')}
+              </Text>
+            )}
+          </View>
+        </SectionCard>
+
+        {/* Save — profile (name, phone) changes; language saves itself on pick. */}
         <View style={{ gap: Spacing.xs }}>
           <Pressable
             onPress={handleSaveProfile}
