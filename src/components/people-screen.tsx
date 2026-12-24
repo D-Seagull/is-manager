@@ -25,6 +25,7 @@ import { InsetFlatList } from '@/components/inset-list';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useCompanyUsers, type CompanyUser } from '@/hooks/use-company-users';
 import { useCreateDriver, useCreateManager } from '@/hooks/use-people';
+import { apiErrorMessage } from '@/lib/api-error';
 import { fullName } from '@/lib/format';
 import { useUser } from '@/store/auth';
 
@@ -213,13 +214,7 @@ function CreateModal({ kind, visible, onClose }: { kind: 'driver' | 'manager'; v
     } catch (e) {
       // The server's translated reason ("такий користувач уже є", phone in
       // use, …) — not axios' "Request failed with status code 409".
-      const msg = (e as { response?: { data?: { message?: unknown } } })?.response
-        ?.data?.message;
-      const text = Array.isArray(msg) ? msg[0] : msg;
-      Alert.alert(
-        t('common.error', 'Помилка'),
-        typeof text === 'string' ? text : (e as Error).message,
-      );
+      Alert.alert(t('common.error', 'Помилка'), apiErrorMessage(e, (e as Error).message));
     } finally {
       setSaving(false);
     }
