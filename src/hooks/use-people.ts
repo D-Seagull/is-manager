@@ -155,6 +155,24 @@ export function useUpdateUserPhone() {
   });
 }
 
+/** Ім'я / прізвище людини з картки — PATCH /users/:id, як на вебі. */
+export function useUpdateUserName() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ id, firstName, lastName }: { id: string; firstName: string; lastName: string | null }) => {
+      const res = await api.patch(`/users/${id}`, { firstName, lastName });
+      return res.data;
+    },
+    // Ім'я видно в списках людей, чатах і картках вантажівок.
+    onSuccess: async (_d, { id }) => {
+      for (const key of ['company-users', 'conversations', 'truck', 'trucks-all', 'trucks-my']) {
+        void qc.invalidateQueries({ queryKey: [key] });
+      }
+      await qc.invalidateQueries({ queryKey: ['user', id] });
+    },
+  });
+}
+
 /** Мова водія — PATCH /users/:id, як на вебі. Застосунок водія підхоплює її
  *  одразу (подія `profileUpdated`). */
 export function useUpdateUserLanguage() {
