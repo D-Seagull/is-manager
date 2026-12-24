@@ -8,6 +8,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { CallSheet } from '@/components/call-sheet';
 import { ChatAvatar } from '@/components/chat-avatar';
+import { DriverLanguageRow } from '@/components/driver-language-row';
 import { DriverPhoneRow } from '@/components/driver-phone-row';
 import { LoginCodeButton } from '@/components/login-code-button';
 import { NotificationsBell } from '@/components/notifications-bell';
@@ -104,7 +105,9 @@ export default function PersonScreen() {
             ) : null}
             {person.phone ? <CallSheet visible={callOpen} phone={person.phone} name={fullName(person)} onClose={() => setCallOpen(false)} /> : null}
             {person.email ? <InfoRow icon="mail-outline" label={t('login.email', 'Email')} value={person.email} c={c} onPress={() => Linking.openURL(`mailto:${person.email}`)} /> : null}
-            {person.language ? <InfoRow icon="language-outline" label={t('settings.language.title', 'Мова')} value={langLabels[person.language] ?? person.language} c={c} /> : null}
+            {person.role === 'DRIVER' && canManageUser(me, person) ? (
+              <DriverLanguageRow key={`lang-${person.id}`} driverId={person.id} language={person.language ?? null} c={c} />
+            ) : person.language ? <InfoRow icon="language-outline" label={t('settings.language.title', 'Мова')} value={langLabels[person.language] ?? person.language} c={c} /> : null}
             {person.currentTruck ? <InfoRow iconNode={<MaterialCommunityIcons name="truck-outline" size={16} color={c.mutedForeground} />} label={t('nav.items.trucks', 'Вантажівка')} value={person.currentTruck.plate} c={c} /> : null}
             {person.teamlead ? <InfoRow icon="ribbon-outline" label={t('people.teamlead', 'Тімлід')} value={fullName(person.teamlead) || '—'} c={c} /> : null}
           </View>

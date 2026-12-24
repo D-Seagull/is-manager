@@ -153,6 +153,22 @@ export function useUpdateUserPhone() {
   });
 }
 
+/** Мова водія — PATCH /users/:id, як на вебі. Застосунок водія підхоплює її
+ *  одразу (подія `profileUpdated`). */
+export function useUpdateUserLanguage() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ id, language }: { id: string; language: string }) => {
+      const res = await api.patch(`/users/${id}`, { language });
+      return res.data;
+    },
+    onSuccess: async (_d, { id }) => {
+      void qc.invalidateQueries({ queryKey: ['company-users'] });
+      await qc.invalidateQueries({ queryKey: ['user', id] });
+    },
+  });
+}
+
 /**
  * Код входу для водія, якому не приходить SMS: закріплений менеджер створює
  * одноразовий код і диктує його. Бекенд відмовляє всім іншим.
