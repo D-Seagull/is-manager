@@ -8,6 +8,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { CallSheet } from '@/components/call-sheet';
 import { ChatAvatar } from '@/components/chat-avatar';
+import { DriverPhoneRow } from '@/components/driver-phone-row';
 import { LoginCodeButton } from '@/components/login-code-button';
 import { NotificationsBell } from '@/components/notifications-bell';
 import { StatusDot } from '@/components/status-dot';
@@ -60,7 +61,7 @@ export default function PersonScreen() {
       {isLoading || !person ? (
         <View style={styles.center}><ActivityIndicator color={c.primary} /></View>
       ) : (
-        <InsetScrollView contentContainerStyle={{ padding: Spacing.md, gap: Spacing.md }}>
+        <InsetScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: Spacing.md, gap: Spacing.md }}>
           {/* Profile */}
           <View style={[styles.card, styles.profile, { backgroundColor: c.card, borderColor: c.border }]}>
             <View>
@@ -96,7 +97,11 @@ export default function PersonScreen() {
 
           {/* Info */}
           <View style={[styles.card, { backgroundColor: c.card, borderColor: c.border }]}>
-            {person.phone ? <InfoRow icon="call-outline" label={t('login.phone', 'Телефон')} value={person.phone} c={c} onPress={() => setCallOpen(true)} /> : null}
+            {person.role === 'DRIVER' && canManageUser(me, person) ? (
+              <DriverPhoneRow key={person.id} driverId={person.id} phone={person.phone} onCall={() => setCallOpen(true)} c={c} />
+            ) : person.phone ? (
+              <InfoRow icon="call-outline" label={t('login.phone', 'Телефон')} value={person.phone} c={c} onPress={() => setCallOpen(true)} />
+            ) : null}
             {person.phone ? <CallSheet visible={callOpen} phone={person.phone} name={fullName(person)} onClose={() => setCallOpen(false)} /> : null}
             {person.email ? <InfoRow icon="mail-outline" label={t('login.email', 'Email')} value={person.email} c={c} onPress={() => Linking.openURL(`mailto:${person.email}`)} /> : null}
             {person.language ? <InfoRow icon="language-outline" label={t('settings.language.title', 'Мова')} value={langLabels[person.language] ?? person.language} c={c} /> : null}

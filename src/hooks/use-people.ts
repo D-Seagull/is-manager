@@ -134,6 +134,25 @@ export function useSetUserActive() {
   });
 }
 
+/** Новий номер водія (його логін) — PATCH /users/:id, як на вебі. */
+export function useUpdateUserPhone() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ id, phone }: { id: string; phone: string }) => {
+      const res = await api.patch(`/users/${id}`, { phone });
+      return res.data;
+    },
+    // Номер видно ще в списках людей, чатах і картках вантажівок.
+    onSuccess: async (_d, { id }) => {
+      for (const key of ['company-users', 'conversations', 'truck', 'trucks-all', 'trucks-my']) {
+        void qc.invalidateQueries({ queryKey: [key] });
+      }
+      // Чекаємо картку, щоб після збереження не блимнув старий номер.
+      await qc.invalidateQueries({ queryKey: ['user', id] });
+    },
+  });
+}
+
 /**
  * Код входу для водія, якому не приходить SMS: закріплений менеджер створює
  * одноразовий код і диктує його. Бекенд відмовляє всім іншим.
