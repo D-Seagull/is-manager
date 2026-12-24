@@ -10,7 +10,7 @@ import { apiErrorMessage } from '@/lib/api-error';
 import { bottomBarPadding } from '@/lib/insets';
 
 // The languages the driver app's UI is translated into (is-driver/lib/i18n.ts).
-const DRIVER_APP_LANGUAGES: Record<string, string> = {
+export const DRIVER_APP_LANGUAGES: Record<string, string> = {
   UK: 'Українська',
   EN: 'English',
   PL: 'Polski',

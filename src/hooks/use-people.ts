@@ -101,6 +101,8 @@ export function useCreateDriver() {
       firstName: string;
       lastName?: string | null;
       phone: string;
+      /** Driver app language (UK/EN/PL/LT/RU); the server defaults to EN. */
+      language?: string;
     }) => {
       const res = await api.post('/users/driver', data);
       return res.data;
