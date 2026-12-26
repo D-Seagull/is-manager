@@ -11,11 +11,11 @@ const EU_BLUE = '#1E4BA8';
  * A truck's registration drawn as an EU number plate, so it reads as "the
  * truck" at a glance in a list full of names, phones and statuses.
  */
-export function LicensePlate({ plate }: { plate: string }) {
+export function LicensePlate({ plate, small }: { plate: string; small?: boolean }) {
   return (
     <View style={styles.plate}>
-      <View style={styles.band} />
-      <Text style={styles.text} numberOfLines={1}>
+      <View style={[styles.band, small && styles.bandSmall]} />
+      <Text style={[styles.text, small && styles.textSmall]} numberOfLines={1}>
         {plate}
       </Text>
     </View>
@@ -34,6 +34,8 @@ const styles = StyleSheet.create({
     flexShrink: 1,
   },
   band: { width: 9, backgroundColor: EU_BLUE },
+  bandSmall: { width: 6 },
+  textSmall: { fontSize: 11, letterSpacing: 0.2, paddingHorizontal: 5, paddingVertical: 2 },
   text: {
     color: PLATE_FG,
     fontSize: 16,

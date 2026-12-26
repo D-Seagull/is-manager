@@ -98,6 +98,51 @@
     "repairKept": "{{plate}}: w naprawie. Karta zostaje w kolumnie do zakończenia trasy",
     "repairFailed": "Nie udało się zmienić oznaczenia naprawy"
   },
+  "view": {
+    "label": "Widok",
+    "board": "Tablica",
+    "calendar": "Kalendarz"
+  },
+  "calendar": {
+    "prev": "Poprzedni tydzień",
+    "next": "Następny tydzień",
+    "today": "Dziś",
+    "span": "Ile dni",
+    "days": "{{count}} dni",
+    "todayMark": "dziś",
+    "queued": "w kolejce",
+    "transit": "tranzyt",
+    "planSent": "plan",
+    "planDraft": "szkic",
+    "deleteDraft": "Usuń szkic",
+    "planAdd": "plan",
+    "legend": {
+      "loading": "załadunek",
+      "customs": "odprawa celna",
+      "waypoint": "punkt pośredni",
+      "unloading": "rozładunek"
+    },
+    "toQueueEnd": "Do końca kolejki",
+    "density": {
+      "label": "Rozmiar planu",
+      "full": "Szczegółowo",
+      "compact": "Kompaktowo",
+      "overview": "Przegląd"
+    },
+    "custom": "Okres",
+    "customFrom": "Od",
+    "customTo": "Do",
+    "customApply": "Pokaż",
+    "customError": "Koniec nie może być przed początkiem, maksymalnie {{max}} dni."
+  },
+  "shift": {
+    "title": "Zmienić daty zadania?",
+    "note": "Kierowca dostanie na czacie wiadomość z nowymi datami.",
+    "confirm": "Zmień i powiadom",
+    "message": "Zmieniono daty zadania",
+    "done": "Daty zmienione, wysłano wiadomość do kierowcy",
+    "failed": "Nie udało się zmienić dat"
+  },
   "parkingMap": {
     "searchSaved": "Nazwa lub współrzędne",
     "savedNotFound": "Nic nie znaleziono",
@@ -163,7 +208,7 @@
     "alarmNote": "budzik {{time}}"
   },
   "phone": {
-    "homeSub": "Tablica i plan dnia",
+    "homeSub": "Tablica, kalendarz i plan dnia",
     "attention_one": "{{count}} pojazd wymaga uwagi",
     "attention_few": "{{count}} pojazdy wymagają uwagi",
     "attention_many": "{{count}} pojazdów wymaga uwagi",
@@ -193,6 +238,18 @@
     "tripStatus": "Status trasy",
     "offline": "Brak połączenia. Dane z {{time}}",
     "loadFailed": "Nie udało się wczytać planera",
+    "moveTrip": "Przenieś trasę",
+    "openPlan": "Otwiera plan na ten dzień",
+    "otherDates": "Inne daty",
+    "earlier": "Wcześniej",
+    "later": "Później",
+    "openTask": "Otwórz zadanie",
+    "queueEndHint": "Do ostatniego rozładunku w kolejce",
+    "ownPeriod": "Własny okres",
+    "shiftDays_one": "{{sign}}{{count}} dzień",
+    "shiftDays_few": "{{sign}}{{count}} dni",
+    "shiftDays_many": "{{sign}}{{count}} dni",
+    "shiftDays_other": "{{sign}}{{count}} dnia",
     "retry": "Spróbuj ponownie",
     "noTrucks": "Brak pojazdów",
     "showAll": "Pokaż wszystkie",

@@ -90,6 +90,51 @@
     "repairKept": "{{plate}}: in Reparatur. Die Karte bleibt in ihrer Spalte, bis die Fahrt beendet ist",
     "repairFailed": "Reparaturstatus konnte nicht geändert werden"
   },
+  "view": {
+    "label": "Ansicht",
+    "board": "Board",
+    "calendar": "Kalender"
+  },
+  "calendar": {
+    "prev": "Vorige Woche",
+    "next": "Nächste Woche",
+    "today": "Heute",
+    "span": "Tage",
+    "days": "{{count}} Tage",
+    "todayMark": "heute",
+    "queued": "in Warteschlange",
+    "transit": "Transit",
+    "planSent": "Plan",
+    "planDraft": "Entwurf",
+    "deleteDraft": "Entwurf löschen",
+    "planAdd": "Plan",
+    "legend": {
+      "loading": "Beladung",
+      "customs": "Zoll",
+      "waypoint": "Zwischenstopp",
+      "unloading": "Entladung"
+    },
+    "toQueueEnd": "Bis Ende der Warteschlange",
+    "density": {
+      "label": "Plangröße",
+      "full": "Detailliert",
+      "compact": "Kompakt",
+      "overview": "Übersicht"
+    },
+    "custom": "Zeitraum",
+    "customFrom": "Von",
+    "customTo": "Bis",
+    "customApply": "Anzeigen",
+    "customError": "Das Ende darf nicht vor dem Anfang liegen, höchstens {{max}} Tage."
+  },
+  "shift": {
+    "title": "Termine des Auftrags ändern?",
+    "note": "Der Fahrer bekommt eine Chatnachricht mit den neuen Terminen.",
+    "confirm": "Ändern und benachrichtigen",
+    "message": "Termine des Auftrags geändert",
+    "done": "Termine geändert, Nachricht an den Fahrer gesendet",
+    "failed": "Termine konnten nicht geändert werden"
+  },
   "parkingMap": {
     "searchSaved": "Name oder Koordinaten",
     "savedNotFound": "Nichts gefunden",
@@ -155,7 +200,7 @@
     "alarmNote": "Wecker {{time}}"
   },
   "phone": {
-    "homeSub": "Tafel und Tagesplan",
+    "homeSub": "Tafel, Kalender und Tagesplan",
     "attention_one": "{{count}} Fahrzeug braucht Aufmerksamkeit",
     "attention_other": "{{count}} Fahrzeuge brauchen Aufmerksamkeit",
     "cardHint": "Öffnet das Fahrzeug. Langes Drücken öffnet das Menü",
@@ -183,6 +228,16 @@
     "tripStatus": "Fahrtstatus",
     "offline": "Keine Verbindung. Stand: {{time}}",
     "loadFailed": "Planer konnte nicht geladen werden",
+    "moveTrip": "Fahrt verschieben",
+    "openPlan": "Öffnet den Plan für diesen Tag",
+    "otherDates": "Andere Termine",
+    "earlier": "Früher",
+    "later": "Später",
+    "openTask": "Auftrag öffnen",
+    "queueEndHint": "Bis zur letzten Entladung in der Warteschlange",
+    "ownPeriod": "Eigener Zeitraum",
+    "shiftDays_one": "{{sign}}{{count}} Tag",
+    "shiftDays_other": "{{sign}}{{count}} Tage",
     "retry": "Erneut versuchen",
     "noTrucks": "Keine Fahrzeuge",
     "showAll": "Alle anzeigen",

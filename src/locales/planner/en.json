@@ -90,6 +90,51 @@
     "repairKept": "{{plate}}: in repair. The card stays in its column until the trip is finished",
     "repairFailed": "Could not change the repair mark"
   },
+  "view": {
+    "label": "View",
+    "board": "Board",
+    "calendar": "Calendar"
+  },
+  "calendar": {
+    "prev": "Previous week",
+    "next": "Next week",
+    "today": "Today",
+    "span": "Days shown",
+    "days": "{{count}} days",
+    "todayMark": "today",
+    "queued": "queued",
+    "transit": "transit",
+    "planSent": "plan",
+    "planDraft": "draft",
+    "deleteDraft": "Delete draft",
+    "planAdd": "plan",
+    "legend": {
+      "loading": "loading",
+      "customs": "customs",
+      "waypoint": "waypoint",
+      "unloading": "unloading"
+    },
+    "toQueueEnd": "Whole queue",
+    "density": {
+      "label": "Plan size",
+      "full": "Detailed",
+      "compact": "Compact",
+      "overview": "Overview"
+    },
+    "custom": "Custom",
+    "customFrom": "From",
+    "customTo": "To",
+    "customApply": "Show",
+    "customError": "The end can't be before the start; {{max}} days at most."
+  },
+  "shift": {
+    "title": "Change the task dates?",
+    "note": "The driver will get a chat message with the new dates.",
+    "confirm": "Change and notify",
+    "message": "Task dates changed",
+    "done": "Dates changed, the driver has been messaged",
+    "failed": "Couldn't change the dates"
+  },
   "parkingMap": {
     "searchSaved": "Name or coordinates",
     "savedNotFound": "Nothing found",
@@ -155,7 +200,7 @@
     "alarmNote": "alarm {{time}}"
   },
   "phone": {
-    "homeSub": "Board and day plan",
+    "homeSub": "Board, calendar and day plan",
     "attention_one": "{{count}} truck needs attention",
     "attention_other": "{{count}} trucks need attention",
     "cardHint": "Opens the truck. Long press for the menu",
@@ -183,6 +228,16 @@
     "tripStatus": "Trip status",
     "offline": "No connection. Data as of {{time}}",
     "loadFailed": "Could not load the planner",
+    "moveTrip": "Move the trip",
+    "openPlan": "Opens the plan for this day",
+    "otherDates": "Other dates",
+    "earlier": "Earlier",
+    "later": "Later",
+    "openTask": "Open the task",
+    "queueEndHint": "To the last unloading in the queue",
+    "ownPeriod": "Your own period",
+    "shiftDays_one": "{{sign}}{{count}} day",
+    "shiftDays_other": "{{sign}}{{count}} days",
     "retry": "Try again",
     "noTrucks": "No trucks",
     "showAll": "Show all",

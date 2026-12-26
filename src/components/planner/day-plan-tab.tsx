@@ -48,17 +48,20 @@ const REF_MAX = 120;
 export function DayPlanTab({
   truck,
   today,
+  initialDate,
   stops,
 }: {
   truck: BoardTruck;
   /** "YYYY-MM-DD", the board's wall clock. */
   today: string;
+  /** The day picked in the calendar; today otherwise. */
+  initialDate?: string;
   /** Stops of the truck's current trip, in order. */
   stops: TripStop[];
 }) {
   const { t } = useTranslation();
   const c = Colors[useColorScheme() ?? 'light'];
-  const [date, setDate] = useState(today);
+  const [date, setDate] = useState(initialDate ?? today);
   const [picking, setPicking] = useState(false);
   const { data: plan, isLoading, isError, refetch } = useDayPlan(truck.id, date);
 

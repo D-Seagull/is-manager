@@ -40,7 +40,14 @@ export default function PlannerTruckScreen() {
   const { t } = useTranslation();
   const c = Colors[useColorScheme() ?? 'light'];
   const insets = useSafeAreaInsets();
-  const { truckId, tab, scope } = useLocalSearchParams<{ truckId: string; tab?: string; scope?: string }>();
+  const { truckId, tab, scope, date, tripId } = useLocalSearchParams<{
+    truckId: string;
+    tab?: string;
+    scope?: string;
+    /** The day to plan and the trip to edit, picked in the calendar. */
+    date?: string;
+    tripId?: string;
+  }>();
   const me = useUser();
   const isLead = me?.role === 'TEAMLEAD' || me?.role === 'ADMIN';
   const { data: board, isLoading } = usePlannerBoard(isLead || scope === 'all' ? 'all' : 'my');
@@ -104,9 +111,11 @@ export default function PlannerTruckScreen() {
 
       {truck && board ? (
         <TruckTabs
-          key={truck.id}
+          key={`${truck.id}:${date ?? ''}:${tripId ?? ''}`}
           truck={truck}
           today={board.now.slice(0, 10)}
+          date={date}
+          tripId={tripId}
           initialTab={tab === 'plan' || tab === 'task' ? tab : 'chat'}
         />
       ) : isLoading ? (
@@ -118,7 +127,20 @@ export default function PlannerTruckScreen() {
   );
 }
 
-function TruckTabs({ truck, today, initialTab }: { truck: BoardTruck; today: string; initialTab: Tab }) {
+function TruckTabs({
+  truck,
+  today,
+  date,
+  tripId,
+  initialTab,
+}: {
+  truck: BoardTruck;
+  today: string;
+  date?: string;
+  /** The trip for "Завдання" instead of the current one. */
+  tripId?: string;
+  initialTab: Tab;
+}) {
   const { t } = useTranslation();
   const c = Colors[useColorScheme() ?? 'light'];
   const me = useUser();
@@ -126,8 +148,11 @@ function TruckTabs({ truck, today, initialTab }: { truck: BoardTruck; today: str
   const focused = useIsFocused();
   const unread = useBoardUnread()(truck);
   const { data: trips, isLoading } = useTripsByTruck(truck.id);
-  const task = trips?.find((x) => x.id === truck.trip?.id && !x.deletedAt) ?? null;
-  const stops = useMemo(() => [...(task?.stops ?? [])].sort((a, b) => a.order - b.order), [task]);
+  const taskId = tripId ?? truck.trip?.id;
+  const task = trips?.find((x) => x.id === taskId && !x.deletedAt) ?? null;
+  // The day plan is about the current trip, whichever task is open.
+  const trip = trips?.find((x) => x.id === truck.trip?.id && !x.deletedAt);
+  const stops = useMemo(() => [...(trip?.stops ?? [])].sort((a, b) => a.order - b.order), [trip]);
 
   // Same rules as the web panel and the server.
   const mine = truck.manager?.id === me?.id;
@@ -216,7 +241,7 @@ function TruckTabs({ truck, today, initialTab }: { truck: BoardTruck; today: str
 
       {seen.plan && canPlan ? (
         <View style={tab === 'plan' ? styles.fill : styles.hidden}>
-          <DayPlanTab truck={truck} today={today} stops={stops} />
+          <DayPlanTab truck={truck} today={today} initialDate={date} stops={stops} />
         </View>
       ) : null}
 

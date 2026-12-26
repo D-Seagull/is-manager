@@ -98,6 +98,51 @@
     "repairKept": "{{plate}}: ремонт. Карточка остаётся в колонке, пока рейс не завершён",
     "repairFailed": "Не удалось изменить отметку ремонта"
   },
+  "view": {
+    "label": "Вид",
+    "board": "Доска",
+    "calendar": "Календарь"
+  },
+  "calendar": {
+    "prev": "Предыдущая неделя",
+    "next": "Следующая неделя",
+    "today": "Сегодня",
+    "span": "Сколько дней",
+    "days": "{{count}} дней",
+    "todayMark": "сегодня",
+    "queued": "в очереди",
+    "transit": "транзит",
+    "planSent": "план",
+    "planDraft": "черновик",
+    "deleteDraft": "Удалить черновик",
+    "planAdd": "план",
+    "legend": {
+      "loading": "загрузка",
+      "customs": "таможня",
+      "waypoint": "промежуточная точка",
+      "unloading": "разгрузка"
+    },
+    "toQueueEnd": "До конца очереди",
+    "density": {
+      "label": "Размер плана",
+      "full": "Подробно",
+      "compact": "Компактно",
+      "overview": "Обзор"
+    },
+    "custom": "Период",
+    "customFrom": "От",
+    "customTo": "До",
+    "customApply": "Показать",
+    "customError": "Конец не раньше начала, максимум {{max}} дней."
+  },
+  "shift": {
+    "title": "Изменить даты задания?",
+    "note": "Водитель получит в чат сообщение с новыми датами.",
+    "confirm": "Изменить и сообщить",
+    "message": "Изменены даты задания",
+    "done": "Даты изменены, водителю отправлено сообщение",
+    "failed": "Не удалось изменить даты"
+  },
   "parkingMap": {
     "searchSaved": "Название или координаты",
     "savedNotFound": "Ничего не найдено",
@@ -163,7 +208,7 @@
     "alarmNote": "будильник {{time}}"
   },
   "phone": {
-    "homeSub": "Доска и план на день",
+    "homeSub": "Доска, календарь и план на день",
     "attention_one": "{{count}} машина требует внимания",
     "attention_few": "{{count}} машины требуют внимания",
     "attention_many": "{{count}} машин требуют внимания",
@@ -193,6 +238,18 @@
     "tripStatus": "Статус рейса",
     "offline": "Нет связи. Данные на {{time}}",
     "loadFailed": "Не удалось загрузить планировщик",
+    "moveTrip": "Перенести рейс",
+    "openPlan": "Открывает план на этот день",
+    "otherDates": "Другие даты",
+    "earlier": "Раньше",
+    "later": "Позже",
+    "openTask": "Открыть задание",
+    "queueEndHint": "До последней разгрузки в очереди",
+    "ownPeriod": "Свой период",
+    "shiftDays_one": "{{sign}}{{count}} день",
+    "shiftDays_few": "{{sign}}{{count}} дня",
+    "shiftDays_many": "{{sign}}{{count}} дней",
+    "shiftDays_other": "{{sign}}{{count}} дня",
     "retry": "Попробовать ещё раз",
     "noTrucks": "Нет машин",
     "showAll": "Показать все",

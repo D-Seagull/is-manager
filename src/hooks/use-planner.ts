@@ -6,6 +6,9 @@ import { useCompanyUsers } from '@/hooks/use-company-users';
 import { useConversations } from '@/hooks/use-direct-messages';
 import { useTripUnread } from '@/hooks/use-notifications';
 import { api } from '@/lib/api';
+import type { CalendarData } from '@/lib/planner-calendar';
+import type { PlannerPick } from '@/lib/planner-scope';
+import type { ShiftedTrip } from '@/lib/shift-trip';
 import type { DayPlan, ParkingOption, SavedParking } from '@/lib/day-plan';
 import {
   columnForStatus,
@@ -31,6 +34,50 @@ export function usePlannerBoard(scope: BoardScope, enabled = true) {
     enabled,
     // Late flags depend on the clock: refresh now and then even when quiet.
     refetchInterval: 60_000,
+  });
+}
+
+/** The calendar plan of these trucks; `days` null = to the end of the queue (the server decides). */
+const calendarKey = ['planner', 'calendar'] as const;
+
+export function usePlannerCalendar({ scope, managerId }: PlannerPick, from: string, days: number | null) {
+  return useQuery<CalendarData>({
+    queryKey: [...calendarKey, scope, managerId, from, days],
+    queryFn: async () =>
+      (
+        await api.get('/planner/calendar', {
+          params: { scope, from, ...(managerId && { managerId }), ...(days && { days }) },
+        })
+      ).data,
+    placeholderData: (prev) => prev,
+  });
+}
+
+/** Move a trip by whole days; stops already done keep their dates (the server decides). */
+export function useShiftTripDates() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (p: { tripId: string; days: number }) =>
+      (await api.patch(`/trips/${p.tripId}/shift-dates`, { days: p.days })).data as ShiftedTrip,
+    onSuccess: (res) => {
+      // On its new dates at once, not after the refetch.
+      const moved = new Map(res.stops.map((s) => [s.id, s]));
+      qc.setQueriesData<CalendarData>(
+        { queryKey: calendarKey },
+        (old) =>
+          old && {
+            ...old,
+            trips: old.trips.map((x) =>
+              x.id === res.id ? { ...x, stops: x.stops.map((s) => ({ ...s, ...moved.get(s.id) })) } : x,
+            ),
+          },
+      );
+    },
+    onSettled: () => {
+      for (const queryKey of [['planner'], ['trips-by-truck'], ['trips'], ['trip']]) {
+        void qc.invalidateQueries({ queryKey });
+      }
+    },
   });
 }
 
@@ -237,7 +284,10 @@ export function useSaveDayPlan() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (payload: SaveDayPlanPayload) => (await api.put('/planner/day-plan', payload)).data as DayPlan,
-    onSuccess: (plan) => qc.setQueryData(planKey(plan.truckId, plan.date), plan),
+    onSuccess: (plan) => {
+      qc.setQueryData(planKey(plan.truckId, plan.date), plan);
+      void qc.invalidateQueries({ queryKey: calendarKey }); // "чернетка" on its day
+    },
   });
 }
 
@@ -246,7 +296,14 @@ export function useDeleteDayPlanDraft() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (p: { truckId: string; date: string }) => api.delete('/planner/day-plan', { params: p }),
-    onSuccess: (_res, p) => qc.setQueryData(planKey(p.truckId, p.date), null),
+    onSuccess: (_res, p) => {
+      qc.setQueryData(planKey(p.truckId, p.date), null);
+      qc.setQueriesData<CalendarData>(
+        { queryKey: calendarKey },
+        (old) => old && { ...old, plans: old.plans.filter((x) => x.truckId !== p.truckId || x.date !== p.date || x.sent) },
+      );
+      void qc.invalidateQueries({ queryKey: calendarKey });
+    },
   });
 }
 
@@ -314,5 +371,6 @@ export function useSaveTruckMemo(truckId: string, date: string) {
       qc.setQueryData(memoKey(truckId, date), content.trim() ? content : '');
     },
     onError: () => void qc.invalidateQueries({ queryKey: memoKey(truckId, date) }),
+    onSettled: () => void qc.invalidateQueries({ queryKey: calendarKey }),
   });
 }

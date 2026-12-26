@@ -21,6 +21,7 @@ import {
 
 import { InsetFlatList } from '@/components/inset-list';
 import { BoardCard } from '@/components/planner/board-card';
+import { CalendarView } from '@/components/planner/calendar-view';
 import { CardSheet, type CardSheetView } from '@/components/planner/card-sheet';
 import { OrderModal } from '@/components/planner/order-modal';
 import { ManagerSheet, ScopeSheet, scopeLabelKey } from '@/components/planner/scope-sheets';
@@ -54,18 +55,26 @@ import {
   groupBoard,
   hasOwnOrder,
   isStepBack,
+  matchesBoardTruck,
   type BoardColumn,
   type BoardScope,
   type BoardTruck,
 } from '@/lib/planner';
 import { defaultPick, teamOf, trucksInPick, type PlannerPick } from '@/lib/planner-scope';
+import type { CalendarTrip } from '@/lib/planner-calendar';
 import { useUser } from '@/store/auth';
+import { usePlannerPrefs, type PlannerView } from '@/store/planner-prefs';
+
+const VIEWS: { view: PlannerView; icon: keyof typeof Ionicons.glyphMap }[] = [
+  { view: 'board', icon: 'albums-outline' },
+  { view: 'calendar', icon: 'calendar-outline' },
+];
 
 const isUnreachable = (e: unknown) => isAxiosError(e) && !e.response;
 
 /**
- * The dispatcher planner's board, one column at a time (the web shows all
- * five side by side): the same cards, moves and questions as
+ * The dispatcher planner: the board, one column at a time (the web shows all
+ * five side by side), or the calendar. The same cards, moves and questions as
  * is-fleet-frontend/src/app/(app)/planner/page.tsx.
  */
 export default function PlannerScreen() {
@@ -85,7 +94,9 @@ export default function PlannerScreen() {
   const [managerOpen, setManagerOpen] = useState(false);
   const [menu, setMenu] = useState<{ truckId: string; view: CardSheetView } | null>(null);
   const [taskFor, setTaskFor] = useState<BoardTruck | null>(null);
-  const [reassign, setReassign] = useState<BoardTruck | null>(null);
+  const [reassign, setReassign] = useState<{ truck: BoardTruck; trip: { id: string; title: string } } | null>(null);
+  const view = usePlannerPrefs((s) => s.view);
+  const setView = usePlannerPrefs((s) => s.setView);
   const [ordering, setOrdering] = useState<BoardColumn | null>(null);
   const [pulling, setPulling] = useState(false);
 
@@ -117,7 +128,11 @@ export default function PlannerScreen() {
   const columns = useMemo(() => groupBoard(trucks, query, unreadOf), [trucks, query, unreadOf]);
   /** Several managers at once: name them on the cards. */
   const mixed = isLead && scope !== 'my' && !managerId;
-  const canPlan = (truck: BoardTruck) => isLead || truck.manager?.id === me?.id;
+  const canPlan = useCallback(
+    (truck: BoardTruck) => isLead || truck.manager?.id === me?.id,
+    [isLead, me?.id],
+  );
+  const calendarTrucks = useMemo(() => trucks.filter((x) => matchesBoardTruck(x, query)), [trucks, query]);
   const menuTruck = menu ? all.find((x) => x.id === menu.truckId) : undefined;
   const loading = isLoading || (scope === 'team' && managersLoading);
   const offline = isUnreachable(failureReason);
@@ -150,10 +165,10 @@ export default function PlannerScreen() {
   // ── what the cards do ──
   // Stable, so a swipe or a letter in the search doesn't redraw every card.
   const openTruck = useCallback(
-    (truck: BoardTruck, tab: 'chat' | 'plan' = 'chat') =>
+    (truck: BoardTruck, tab: 'chat' | 'task' | 'plan' = 'chat', at?: { date?: string; tripId?: string }) =>
       router.push({
         pathname: '/(manager)/planner/[truckId]',
-        params: { truckId: truck.id, tab, scope: boardScope },
+        params: { truckId: truck.id, tab, scope: boardScope, ...at },
       } as never),
     [boardScope],
   );
@@ -284,6 +299,29 @@ export default function PlannerScreen() {
       />
 
       <View style={[styles.bar, { backgroundColor: c.card, borderBottomColor: c.border }]}>
+        <View accessibilityRole="tablist" accessibilityLabel={t('planner.view.label')} style={[styles.views, { backgroundColor: c.muted }]}>
+          {VIEWS.map((x) => {
+            const on = x.view === view;
+            return (
+              <Pressable
+                key={x.view}
+                onPress={() => setView(x.view)}
+                hitSlop={{ top: 4, bottom: 4 }}
+                accessibilityRole="tab"
+                accessibilityState={{ selected: on }}
+                style={[styles.view, on && { backgroundColor: c.card }, on && styles.viewOn]}
+              >
+                <Ionicons name={x.icon} size={16} color={on ? c.foreground : c.mutedForeground} />
+                <Text
+                  style={[styles.viewText, { color: on ? c.foreground : c.mutedForeground, fontWeight: on ? '700' : '500' }]}
+                  numberOfLines={1}
+                >
+                  {t(`planner.view.${x.view}`)}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
         {searching ? (
           <SearchField value={query} onChange={setQuery} placeholder={t('planner.searchPlaceholder')} autoFocus />
         ) : null}
@@ -327,6 +365,43 @@ export default function PlannerScreen() {
         <View style={styles.spinner}>
           <ActivityIndicator color={c.primary} />
         </View>
+      ) : trucks.length === 0 ? (
+        <View style={styles.center}>
+          <ScreenPlaceholder
+            icon="bus-outline"
+            title={t('planner.phone.noTrucks')}
+            subtitle={t(
+              managerId
+                ? 'planner.team.emptyManager'
+                : scope === 'my'
+                  ? 'planner.emptyMy'
+                  : scope === 'team'
+                    ? 'planner.team.empty'
+                    : 'planner.emptyAll',
+            )}
+          />
+          {scope !== 'all' ? (
+            <Pressable
+              onPress={() => setPicked({ scope: 'all', managerId: null })}
+              accessibilityRole="button"
+              style={[styles.retry, { backgroundColor: c.primary }]}
+            >
+              <Text style={[styles.retryText, { color: c.primaryForeground }]}>{t('planner.phone.showAll')}</Text>
+            </Pressable>
+          ) : null}
+        </View>
+      ) : view === 'calendar' ? (
+        <CalendarView
+          trucks={calendarTrucks}
+          pick={{ scope, managerId }}
+          groupsFor={mixed ? me?.id : undefined}
+          now={board.now}
+          canPlan={canPlan}
+          onOpenPlan={(truck, date) => openTruck(truck, 'plan', { date })}
+          onOpenTask={(truck, tripId) => openTruck(truck, 'task', { tripId })}
+          onReassign={(truck: BoardTruck, trip: CalendarTrip) => setReassign({ truck, trip })}
+          onRefresh={refetch}
+        />
       ) : (
         <>
           <View>
@@ -377,32 +452,6 @@ export default function PlannerScreen() {
             </ScrollView>
           </View>
 
-          {trucks.length === 0 ? (
-            <View style={styles.center}>
-              <ScreenPlaceholder
-                icon="bus-outline"
-                title={t('planner.phone.noTrucks')}
-                subtitle={t(
-                  managerId
-                    ? 'planner.team.emptyManager'
-                    : scope === 'my'
-                      ? 'planner.emptyMy'
-                      : scope === 'team'
-                        ? 'planner.team.empty'
-                        : 'planner.emptyAll',
-                )}
-              />
-              {scope !== 'all' ? (
-                <Pressable
-                  onPress={() => setPicked({ scope: 'all', managerId: null })}
-                  accessibilityRole="button"
-                  style={[styles.retry, { backgroundColor: c.primary }]}
-                >
-                  <Text style={[styles.retryText, { color: c.primaryForeground }]}>{t('planner.phone.showAll')}</Text>
-                </Pressable>
-              ) : null}
-            </View>
-          ) : (
             <ScrollView
               ref={pager}
               horizontal
@@ -461,7 +510,6 @@ export default function PlannerScreen() {
                 </View>
               ))}
             </ScrollView>
-          )}
         </>
       )}
 
@@ -494,7 +542,7 @@ export default function PlannerScreen() {
           onMove={(to) => moveTo(menuTruck, to)}
           onStage={(stage) => changeStage(menuTruck, stage)}
           onRepair={(on) => markRepair(menuTruck, on)}
-          onReassign={() => setReassign(menuTruck)}
+          onReassign={() => menuTruck.trip && setReassign({ truck: menuTruck, trip: menuTruck.trip })}
           onOrder={() => setOrdering(displayColumn(menuTruck))}
           onHandOver={(manager) => handOver(menuTruck, manager)}
         />
@@ -507,9 +555,9 @@ export default function PlannerScreen() {
           onSave={(ids) => saveOrder(ordering, ids)}
         />
       ) : null}
-      {reassign?.trip ? (
+      {reassign ? (
         <ReassignTruckModal
-          trip={{ ...reassign.trip, truck: { id: reassign.id, plate: reassign.plate } }}
+          trip={{ ...reassign.trip, truck: { id: reassign.truck.id, plate: reassign.truck.plate } }}
           visible
           onClose={() => setReassign(null)}
           onDone={() => setReassign(null)}
@@ -532,6 +580,10 @@ const styles = StyleSheet.create({
   root: { flex: 1 },
   iconBtn: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
   bar: { paddingHorizontal: Spacing.md, paddingVertical: Spacing.sm, gap: Spacing.sm, borderBottomWidth: StyleSheet.hairlineWidth },
+  views: { flexDirection: 'row', borderRadius: Radius.lg, padding: 3 },
+  view: { flex: 1, minHeight: 36, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, borderRadius: Radius.md, paddingHorizontal: 6 },
+  viewOn: { shadowColor: '#000', shadowOpacity: 0.1, shadowRadius: 2, shadowOffset: { width: 0, height: 1 }, elevation: 1 },
+  viewText: { fontSize: 13.5, flexShrink: 1 },
   chips: { flexDirection: 'row', gap: Spacing.sm },
   chip: {
     flexDirection: 'row',

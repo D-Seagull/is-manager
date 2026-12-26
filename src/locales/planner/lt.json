@@ -98,6 +98,51 @@
     "repairKept": "{{plate}}: remontuojama. Kortelė lieka stulpelyje, kol reisas nebaigtas",
     "repairFailed": "Nepavyko pakeisti remonto žymos"
   },
+  "view": {
+    "label": "Vaizdas",
+    "board": "Lenta",
+    "calendar": "Kalendorius"
+  },
+  "calendar": {
+    "prev": "Ankstesnė savaitė",
+    "next": "Kita savaitė",
+    "today": "Šiandien",
+    "span": "Kiek dienų",
+    "days": "{{count}} d.",
+    "todayMark": "šiandien",
+    "queued": "eilėje",
+    "transit": "tranzitas",
+    "planSent": "planas",
+    "planDraft": "juodraštis",
+    "deleteDraft": "Ištrinti juodraštį",
+    "planAdd": "planas",
+    "legend": {
+      "loading": "pakrovimas",
+      "customs": "muitinė",
+      "waypoint": "tarpinis sustojimas",
+      "unloading": "iškrovimas"
+    },
+    "toQueueEnd": "Iki eilės pabaigos",
+    "density": {
+      "label": "Plano dydis",
+      "full": "Išsamiai",
+      "compact": "Kompaktiškai",
+      "overview": "Apžvalga"
+    },
+    "custom": "Laikotarpis",
+    "customFrom": "Nuo",
+    "customTo": "Iki",
+    "customApply": "Rodyti",
+    "customError": "Pabaiga negali būti ankstesnė už pradžią, daugiausia {{max}} d."
+  },
+  "shift": {
+    "title": "Pakeisti užduoties datas?",
+    "note": "Vairuotojas pokalbyje gaus žinutę su naujomis datomis.",
+    "confirm": "Pakeisti ir pranešti",
+    "message": "Pakeistos užduoties datos",
+    "done": "Datos pakeistos, vairuotojui išsiųsta žinutė",
+    "failed": "Nepavyko pakeisti datų"
+  },
   "parkingMap": {
     "searchSaved": "Pavadinimas arba koordinatės",
     "savedNotFound": "Nieko nerasta",
@@ -163,7 +208,7 @@
     "alarmNote": "žadintuvas {{time}}"
   },
   "phone": {
-    "homeSub": "Lenta ir dienos planas",
+    "homeSub": "Lenta, kalendorius ir dienos planas",
     "attention_one": "{{count}} vilkikui reikia dėmesio",
     "attention_few": "{{count}} vilkikams reikia dėmesio",
     "attention_many": "{{count}} vilkiko reikia dėmesio",
@@ -193,6 +238,18 @@
     "tripStatus": "Reiso būsena",
     "offline": "Nėra ryšio. Duomenys: {{time}}",
     "loadFailed": "Nepavyko įkelti planuoklio",
+    "moveTrip": "Perkelti reisą",
+    "openPlan": "Atidaro šios dienos planą",
+    "otherDates": "Kitos datos",
+    "earlier": "Anksčiau",
+    "later": "Vėliau",
+    "openTask": "Atidaryti užduotį",
+    "queueEndHint": "Iki paskutinio iškrovimo eilėje",
+    "ownPeriod": "Savas laikotarpis",
+    "shiftDays_one": "{{sign}}{{count}} diena",
+    "shiftDays_few": "{{sign}}{{count}} dienos",
+    "shiftDays_many": "{{sign}}{{count}} dienos",
+    "shiftDays_other": "{{sign}}{{count}} dienų",
     "retry": "Bandyti dar kartą",
     "noTrucks": "Nėra vilkikų",
     "showAll": "Rodyti visus",
