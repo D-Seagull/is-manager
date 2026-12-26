@@ -19,6 +19,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { StatusDot } from '@/components/status-dot';
 import { Colors, Radius, Spacing } from '@/constants/theme';
+import { tripStage } from '@/constants/trip-status';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useTrucks } from '@/hooks/use-my-trucks';
 import {
@@ -286,7 +287,7 @@ export function ReassignTruckModal({
                 ) : null}
               </Text>
               <Text style={{ fontSize: 12, color: c.mutedForeground, marginTop: 2 }} numberOfLines={1}>
-                {`${conflict.trip.driverName || '—'} · ${t(`tripStatus.${conflict.trip.status}`, conflict.trip.status)}`}
+                {`${conflict.trip.driverName || '—'} · ${t(`tripStatus.${tripStage(conflict.trip)}`, conflict.trip.status)}`}
               </Text>
             </View>
 

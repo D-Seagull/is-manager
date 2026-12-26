@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
-import type { TripStatus } from '@/constants/trip-status';
+import { stageFields, type TripStage, type TripStatus } from '@/constants/trip-status';
 import { api } from '@/lib/api';
 import { StopType, Trip } from '@/lib/types';
 
@@ -98,8 +98,8 @@ export function useUpdateTripInfo(truckId: string) {
 export function useUpdateTripStatus(truckId: string) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async ({ id, status }: { id: string; status: string }) => {
-      const res = await api.patch(`/trips/${id}/status`, { status });
+    mutationFn: async ({ id, stage }: { id: string; stage: TripStage }) => {
+      const res = await api.patch(`/trips/${id}/status`, stageFields(stage));
       return res.data as Trip;
     },
     onSuccess: (trip) => {
@@ -183,6 +183,7 @@ export interface TargetTruckBusy {
     title: string;
     orderNumber: string | null;
     status: TripStatus;
+    atUnloading?: boolean;
     driverName: string;
   };
 }

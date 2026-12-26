@@ -14,7 +14,7 @@ import {
 } from 'react-native';
 
 import { StatusDot } from '@/components/status-dot';
-import { TRIP_STATUSES, TRIP_STATUS_COLORS } from '@/constants/trip-status';
+import { TRIP_STAGES, TRIP_STATUS_COLORS, tripStage } from '@/constants/trip-status';
 import { Colors, Radius, Spacing } from '@/constants/theme';
 import { bottomBarPadding } from '@/lib/insets';
 import { InsetScrollView } from '@/components/inset-list';
@@ -184,7 +184,8 @@ function TripRow({ trip, truckId, variant, onOpen }: { trip: Trip; truckId: stri
   const insets = useSafeAreaInsets();
 
   const dotColor = variant === 'active' ? '#10B981' : variant === 'queued' ? '#F59E0B' : c.mutedForeground;
-  const statusCol = TRIP_STATUS_COLORS[trip.status];
+  const stage = tripStage(trip);
+  const statusCol = TRIP_STATUS_COLORS[stage];
   const dateStr = (() => {
     const d = tripLoadingDate(trip);
     return d ? formatDate(`${d}T00:00:00`) : formatDate(trip.createdAt);
@@ -236,7 +237,7 @@ function TripRow({ trip, truckId, variant, onOpen }: { trip: Trip; truckId: stri
           </View>
         ) : (
         <Pressable onPress={() => setStatusOpen(true)} style={[styles.statusPill, { backgroundColor: statusCol.bg, borderColor: statusCol.border }]}>
-          <Text style={[styles.statusText, { color: statusCol.fg }]} numberOfLines={1}>{t(`tripStatus.${trip.status}`, trip.status)}</Text>
+          <Text style={[styles.statusText, { color: statusCol.fg }]} numberOfLines={1}>{t(`tripStatus.${stage}`, stage)}</Text>
           <Ionicons name="chevron-down" size={11} color={statusCol.fg} />
         </Pressable>
         )}
@@ -273,11 +274,11 @@ function TripRow({ trip, truckId, variant, onOpen }: { trip: Trip; truckId: stri
         <Pressable style={styles.backdrop} onPress={() => setStatusOpen(false)}>
           <Pressable style={[styles.sheet, { backgroundColor: c.card, paddingBottom: Math.max(Spacing.xl, bottomBarPadding(insets)) }]} onPress={(e) => e.stopPropagation()}>
             <Text style={[styles.sheetTitle, { color: c.foreground }]}>{t('tripStatus.pick', 'Статус рейсу')}</Text>
-            {TRIP_STATUSES.map((st) => {
+            {TRIP_STAGES.map((st) => {
               const col = TRIP_STATUS_COLORS[st];
-              const selected = st === trip.status;
+              const selected = st === stage;
               return (
-                <Pressable key={st} onPress={() => { if (st !== trip.status) updateStatus.mutate({ id: trip.id, status: st }); setStatusOpen(false); }} style={({ pressed }) => [styles.sheetItem, { backgroundColor: selected || pressed ? c.muted : 'transparent' }]}>
+                <Pressable key={st} onPress={() => { if (st !== stage) updateStatus.mutate({ id: trip.id, stage: st }); setStatusOpen(false); }} style={({ pressed }) => [styles.sheetItem, { backgroundColor: selected || pressed ? c.muted : 'transparent' }]}>
                   <View style={[styles.sheetDot, { backgroundColor: col.fg }]} />
                   <Text style={{ flex: 1, color: c.foreground, fontSize: 15 }}>{t(`tripStatus.${st}`, st)}</Text>
                   {selected && <Ionicons name="checkmark" size={20} color={c.primary} />}

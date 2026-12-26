@@ -25,7 +25,7 @@ export interface MyTruck {
   managerId?: string | null;
   manager?: { id: string; firstName: string; lastName: string | null } | null;
   /** Active (non-DELIVERED) trip, if any — only returned by /trucks/my. */
-  trips?: { id: string; status: TripStatus; orderNumber?: string | null }[];
+  trips?: { id: string; status: TripStatus; atUnloading?: boolean; orderNumber?: string | null }[];
   truckNotes?: { content: string; createdAt: string }[];
   /** Newest chat message/file I can read (/trucks/my only); null = none. */
   lastMessageAt?: string | null;

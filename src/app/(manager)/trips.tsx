@@ -10,7 +10,7 @@ import { ChatAvatar } from '@/components/chat-avatar';
 import { PhotoGallery } from '@/components/photo-gallery';
 import { SectionHeader } from '@/components/section-header';
 import { StatusDot } from '@/components/status-dot';
-import { TRIP_STATUS_COLORS } from '@/constants/trip-status';
+import { TRIP_STATUS_COLORS, tripStage } from '@/constants/trip-status';
 import { Colors, Radius, Spacing } from '@/constants/theme';
 import { InsetFlatList } from '@/components/inset-list';
 import { useColorScheme } from '@/hooks/use-color-scheme';
@@ -108,7 +108,8 @@ const STOP_COLOR: Record<StopType, string> = { LOADING: '#10B981', UNLOADING: '#
 
 function TripRow({ trip, c, t }: { trip: Trip; c: (typeof Colors)['light']; t: TFunction }) {
   const [expanded, setExpanded] = useState(false);
-  const badge = TRIP_STATUS_COLORS[trip.status];
+  const stage = tripStage(trip);
+  const badge = TRIP_STATUS_COLORS[stage];
   const date = loadingDate(trip);
   // Документи тягнемо (зі signed URL) лише коли картку розгорнуто.
   const { data: docs = [], isLoading: docsLoading } = useTripDocuments(expanded ? trip.id : null);
@@ -192,7 +193,7 @@ function TripRow({ trip, c, t }: { trip: Trip; c: (typeof Colors)['light']; t: T
           {trip.orderNumber ? <Text style={{ color: c.mutedForeground, fontWeight: '400' }}>{`  ·  #${trip.orderNumber}`}</Text> : null}
         </Text>
         <View style={[styles.badge, { backgroundColor: isDeleted ? c.muted : badge.bg }]}>
-          <Text style={[styles.badgeText, { color: isDeleted ? c.mutedForeground : badge.fg }]} numberOfLines={1}>{isDeleted ? t('trips.deletedBadge', 'Видалено') : t(`tripStatus.${trip.status}`, trip.status)}</Text>
+          <Text style={[styles.badgeText, { color: isDeleted ? c.mutedForeground : badge.fg }]} numberOfLines={1}>{isDeleted ? t('trips.deletedBadge', 'Видалено') : t(`tripStatus.${stage}`, stage)}</Text>
         </View>
         <Ionicons name={expanded ? 'chevron-up' : 'chevron-down'} size={16} color={c.mutedForeground} />
       </View>
