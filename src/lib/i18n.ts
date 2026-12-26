@@ -17,6 +17,13 @@ import orderLt from '@/locales/order-import/lt.json';
 import orderPl from '@/locales/order-import/pl.json';
 import orderRu from '@/locales/order-import/ru.json';
 import orderUk from '@/locales/order-import/uk.json';
+// The planner's texts (merged under `planner`), the web's wording.
+import plannerDe from '@/locales/planner/de.json';
+import plannerEn from '@/locales/planner/en.json';
+import plannerLt from '@/locales/planner/lt.json';
+import plannerPl from '@/locales/planner/pl.json';
+import plannerRu from '@/locales/planner/ru.json';
+import plannerUk from '@/locales/planner/uk.json';
 
 import type { AppLanguage } from '@/lib/auth-api';
 
@@ -49,12 +56,12 @@ function deviceLocale(): AppLocale {
 
 void i18n.use(initReactI18next).init({
   resources: {
-    en: { translation: { ...en, orderImport: orderEn } },
-    uk: { translation: { ...uk, orderImport: orderUk } },
-    pl: { translation: { ...pl, orderImport: orderPl } },
-    lt: { translation: { ...lt, orderImport: orderLt } },
-    ru: { translation: { ...ru, orderImport: orderRu } },
-    de: { translation: { ...de, orderImport: orderDe } },
+    en: { translation: { ...en, orderImport: orderEn, planner: plannerEn } },
+    uk: { translation: { ...uk, orderImport: orderUk, planner: plannerUk } },
+    pl: { translation: { ...pl, orderImport: orderPl, planner: plannerPl } },
+    lt: { translation: { ...lt, orderImport: orderLt, planner: plannerLt } },
+    ru: { translation: { ...ru, orderImport: orderRu, planner: plannerRu } },
+    de: { translation: { ...de, orderImport: orderDe, planner: plannerDe } },
   },
   lng: deviceLocale(),
   fallbackLng: 'en',

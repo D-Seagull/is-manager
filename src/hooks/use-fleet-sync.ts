@@ -21,6 +21,7 @@ export function useFleetSync() {
 
     const onTripUpdated = (p: { tripId: string }) => {
       qc.invalidateQueries({ queryKey: ['trip', p.tripId] });
+      qc.invalidateQueries({ queryKey: ['planner'] });
       qc.invalidateQueries({ queryKey: ['trips-by-truck'] });
       qc.invalidateQueries({ queryKey: ['trips-all'] });
       qc.invalidateQueries({ queryKey: ['trucks-my'] });
@@ -30,6 +31,7 @@ export function useFleetSync() {
       qc.invalidateQueries({ queryKey: ['trip-chat-archive'] });
     };
     const onTruckChanged = () => {
+      qc.invalidateQueries({ queryKey: ['planner'] });
       // Обмін машинами між менеджерами міняє і те, чий це рейс у панелі, і
       // право писати в його чат — тож сам рейс теж перечитуємо, інакше екран
       // лишається з правами, які вже неактуальні, до перезаходу.

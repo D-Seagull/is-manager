@@ -26,15 +26,21 @@
   "finance": {
     "title": "Finanzen",
     "managersOnly": "nur für Disponenten",
-    "freightRate": "Frachtrate",
+    "freightRate": "Frachtführer-Rate",
     "currency": "Währung",
     "loadedKm": "Lastkilometer",
-    "emptyKm": "Leerkilometer",
+    "emptyKm": "Leer-km",
     "tolls": "Maut",
     "kmLoaded": "{{km}} km",
     "kmEmpty": "{{km}} km leer",
     "tollsValue": "Maut {{value}}",
     "none": "Keine Finanzangaben",
-    "saveFailed": "Finanzen konnten nicht gespeichert werden"
+    "saveFailed": "Finanzen konnten nicht gespeichert werden",
+    "salePrice": "Verkaufspreis an Kunden",
+    "margin": "Marge",
+    "salePriceHint": "Für Subunternehmer: was der Kunde zahlt — die Marge wird berechnet",
+    "km": "km",
+    "saleValue": "Verkauf {{value}}",
+    "marginValue": "Marge: {{value}}"
   }
 }

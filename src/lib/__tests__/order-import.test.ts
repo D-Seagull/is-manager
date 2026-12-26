@@ -5,6 +5,8 @@ import {
   financePayload,
   financeToForm,
   hasFinance,
+  financeSummaryParts,
+  margin,
   screenshotName,
   serverMessage,
   uuidV4,
@@ -78,19 +80,43 @@ describe("finance form", () => {
       loadedKm: "1742",
       emptyKm: "224",
       tolls: "336",
+      salePrice: "",
     });
-    expect(financePayload(form)).toEqual(draft().finance);
+    expect(financePayload(form)).toEqual({ ...draft().finance, salePrice: null });
   });
 
   it("reads comma decimals and spaces, drops junk", () => {
     expect(
-      financePayload({ freightRate: "1 451,30", currency: "eur", loadedKm: "1264.6", emptyKm: "abc", tolls: "-5" }),
-    ).toEqual({ freightRate: 1451.3, currency: "EUR", loadedKm: 1265, emptyKm: null, tolls: null });
+      financePayload({ freightRate: "1 451,30", currency: "eur", loadedKm: "1264.6", emptyKm: "abc", tolls: "-5", salePrice: "" }),
+    ).toEqual({ freightRate: 1451.3, currency: "EUR", loadedKm: 1265, emptyKm: null, tolls: null, salePrice: null });
   });
 
   it("a currency alone is nothing to save", () => {
     expect(hasFinance(emptyFinance())).toBe(false);
     expect(hasFinance({ ...emptyFinance(), loadedKm: "10" })).toBe(true);
+  });
+});
+
+describe("sale price and margin", () => {
+  it("works out the margin only when both prices are set", () => {
+    expect(margin({ freightRate: 1000, salePrice: 1250.5 })).toBe(250.5);
+    expect(margin({ freightRate: 1300, salePrice: 1250 })).toBe(-50);
+    expect(margin({ freightRate: 1000, salePrice: null })).toBeNull();
+    expect(margin({ freightRate: null, salePrice: 1000 })).toBeNull();
+    expect(margin({ freightRate: 1000 })).toBeNull(); // an older server
+  });
+
+  it("round-trips the sale price through the form", () => {
+    const form = financeToForm({ freightRate: 1000, currency: "EUR", loadedKm: null, emptyKm: null, tolls: null, salePrice: 1250 });
+    expect(form.salePrice).toBe("1250");
+    expect(financePayload({ ...form, salePrice: "1 300,50" }).salePrice).toBe(1300.5);
+    expect(hasFinance({ ...emptyFinance(), salePrice: "900" })).toBe(true);
+  });
+
+  it("puts both in the summary line", () => {
+    const f = { freightRate: 1000, currency: "EUR", loadedKm: null, emptyKm: null, tolls: null, salePrice: 1250 };
+    expect(financeSummaryParts(f, "en")).toMatchObject({ sale: "1,250.00", margin: "250.00 EUR" });
+    expect(financeSummaryParts({ ...f, salePrice: undefined }, "en")).toMatchObject({ sale: null, margin: null });
   });
 });
 

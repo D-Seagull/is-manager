@@ -28,7 +28,6 @@ import {
   type TruckConflictStrategy,
 } from '@/hooks/use-trips';
 import { fullName } from '@/lib/format';
-import { Trip } from '@/lib/types';
 
 /**
  * Витягує 409-тіло з axios-помилки, якщо це саме конфлікт зайнятої машини.
@@ -70,10 +69,13 @@ export function ReassignTruckModal({
   trip,
   visible,
   onClose,
+  onDone,
 }: {
-  trip: Trip;
+  trip: { id: string; title: string; truck: { id: string; plate: string } | null };
   visible: boolean;
   onClose: () => void;
+  /** Instead of following the trip to its new truck (the planner board stays). */
+  onDone?: () => void;
 }) {
   const { t } = useTranslation();
   const c = Colors[useColorScheme() ?? 'light'];
@@ -141,6 +143,10 @@ export function ReassignTruckModal({
       });
       const targetId = selectedId;
       close();
+      if (onDone) {
+        onDone();
+        return;
+      }
       // Рейс поїхав на іншу машину — разом із правом писати в його чат. Екран,
       // з якого ми прийшли, показує вже чужий трак, тож ведемо за рейсом.
       router.replace({

@@ -26,7 +26,7 @@
   "finance": {
     "title": "Finansai",
     "managersOnly": "mato tik vadybininkai",
-    "freightRate": "Tarifas",
+    "freightRate": "Vežėjo tarifas",
     "currency": "Valiuta",
     "loadedKm": "Km su kroviniu",
     "emptyKm": "Tušti km",
@@ -35,6 +35,12 @@
     "kmEmpty": "{{km}} km tuščių",
     "tollsValue": "keliai {{value}}",
     "none": "Finansai nenurodyti",
-    "saveFailed": "Nepavyko išsaugoti finansų"
+    "saveFailed": "Nepavyko išsaugoti finansų",
+    "salePrice": "Pardavimo kaina klientui",
+    "margin": "Marža",
+    "salePriceHint": "Subrangovui: ką moka klientas — marža apskaičiuojama",
+    "km": "km",
+    "saleValue": "pardavimas {{value}}",
+    "marginValue": "Marža: {{value}}"
   }
 }

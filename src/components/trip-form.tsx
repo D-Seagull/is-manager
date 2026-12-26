@@ -49,6 +49,7 @@ import {
   uploadTripOrder,
   useOrderImportStatus,
   useRefreshTripExtras,
+  useTripFinance,
 } from '@/hooks/use-order-import';
 import {
   draftToStops,
@@ -116,6 +117,17 @@ function seedStops(trip: Trip | null | undefined): StopRowData[] {
 }
 
 
+/** What the form holds for a trip as it is saved — to tell typed changes from it. */
+const savedForm = (trip: Trip | null | undefined) =>
+  JSON.stringify([
+    trip?.driver?.id ?? '',
+    trip?.title || deriveTripTitle(seedStops(trip)),
+    trip?.orderNumber ?? '',
+    trip?.notes ?? '',
+    trip?.conditions ?? [],
+    seedStops(trip),
+  ]);
+
 const pad = (n: number) => String(n).padStart(2, '0');
 const fmtDate = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 const fmtTime = (d: Date) => `${pad(d.getHours())}:${pad(d.getMinutes())}`;
@@ -136,6 +148,8 @@ export function TripForm({
   visible,
   onClose,
   onSaved,
+  subtitle,
+  inline = false,
 }: {
   truckId: string;
   trip?: Trip | null;
@@ -143,6 +157,13 @@ export function TripForm({
   visible: boolean;
   onClose: () => void;
   onSaved?: (trip: Trip) => void;
+  /** Second line of the header (the planner: whose task this is). */
+  subtitle?: string;
+  /**
+   * The planner's "Завдання" tab: the trip's editor as a part of the screen,
+   * money included. What is typed outlives refetches of the trip.
+   */
+  inline?: boolean;
 }) {
   const { t } = useTranslation();
   const c = Colors[useColorScheme() ?? 'light'];
@@ -184,6 +205,18 @@ export function TripForm({
   // state (the order import box) start empty too.
   const [formKey, setFormKey] = useState(0);
 
+  // Typed changes against the trip as it was put into the form (or just saved).
+  const typedNow = inline
+    ? JSON.stringify([driverId, tripName, orderNumber, notes, conditions, stops])
+    : '';
+  const [savedAs, setSavedAs] = useState<string | null>(null);
+
+  // The managers-only money (inline: saved together with the trip).
+  const { data: savedMoney, isSuccess: moneyLoaded } = useTripFinance(inline && trip ? trip.id : undefined);
+  const [moneyFor, setMoneyFor] = useState<typeof savedMoney>(undefined);
+  const moneyDirty =
+    inline && moneyLoaded && JSON.stringify(financePayload(finance)) !== JSON.stringify(financePayload(financeToForm(moneyFor)));
+
   // (Re)seed state when opening (or when the trip / default driver changes
   // while open) — adjust state during render instead of in an effect.
   const [seededFor, setSeededFor] = useState<{
@@ -191,13 +224,16 @@ export function TripForm({
     trip: Trip | null | undefined;
     defaultDriverId: string | null | undefined;
   } | null>(null);
+  const typed = inline && !!seededFor && typedNow !== savedForm(seededFor.trip) && typedNow !== savedAs;
   if (
     !seededFor ||
-    seededFor.visible !== visible ||
-    seededFor.trip !== trip ||
-    seededFor.defaultDriverId !== defaultDriverId
+    (!typed &&
+      (seededFor.visible !== visible ||
+        seededFor.trip !== trip ||
+        seededFor.defaultDriverId !== defaultDriverId))
   ) {
     setSeededFor({ visible, trip, defaultDriverId });
+    setSavedAs(null);
     if (visible) {
       if (trip) {
         setDriverId(trip.driver?.id ?? '');
@@ -205,7 +241,7 @@ export function TripForm({
         setNotes(trip.notes ?? '');
         setConditions(trip.conditions ?? []);
         setStops(seedStops(trip));
-        setTripName(trip.title ?? '');
+        setTripName(inline ? trip.title || deriveTripTitle(seedStops(trip)) : (trip.title ?? ''));
       } else {
         setDriverId(defaultDriverId ?? '');
         setTripName('');
@@ -214,19 +250,23 @@ export function TripForm({
         setConditions([]);
         setStops(seedStops(null));
       }
-      setFinance(emptyFinance());
+      if (!inline) setFinance(emptyFinance());
       setOrderSource(null);
       setOrderWarnings([]);
       setImportKey(null);
     }
   }
+  if (inline && moneyLoaded && moneyFor !== savedMoney && !(moneyFor !== undefined && moneyDirty)) {
+    setMoneyFor(savedMoney);
+    setFinance(financeToForm(savedMoney));
+  }
   // The ref can't be written during render, so it follows in an effect:
   // якщо назва збігається з автогенерованою — вважаємо авто (оновлюємо з адрес),
   // інакше це ручна назва — зберігаємо як є.
   useEffect(() => {
-    if (!visible) return;
+    if (!visible || typed) return;
     isNameEdited.current = !!trip?.title && trip.title !== deriveTripTitle(seedStops(trip));
-  }, [visible, trip, defaultDriverId]);
+  }, [visible, typed, trip, defaultDriverId]);
 
   const applyOrderDraft = (draft: OrderDraft, source: OrderSourceInput) => {
     if (draft.orderNumber) setOrderNumber(draft.orderNumber);
@@ -330,16 +370,33 @@ export function TripForm({
       const built = buildStops();
       let result: Trip;
       if (isEdit && trip) {
-        result = await updateInfo.mutateAsync({
-          id: trip.id,
-          title: tripName.trim() || undefined,
-          notes: notes || null,
-          conditions,
-          orderNumber: orderNumber || null,
-          stops: built,
-        });
-        if (trip.driver?.id !== driverId) {
+        result = trip;
+        // Only the money changed (inline): the driver needn't hear of an edit.
+        if (!inline || typed) {
+          result = await updateInfo.mutateAsync({
+            id: trip.id,
+            title: tripName.trim() || undefined,
+            notes: notes || null,
+            conditions,
+            orderNumber: orderNumber || null,
+            stops: built,
+          });
+        }
+        // Inline the form may be older than the trip: send only a driver changed here.
+        if ((inline ? seededFor?.trip : trip)?.driver?.id !== driverId) {
           result = await reassign.mutateAsync({ id: trip.id, driverId });
+        }
+        if (inline) setSavedAs(typedNow);
+        if (moneyDirty) {
+          try {
+            const row = await saveTripFinance(trip.id, financePayload(finance));
+            setMoneyFor(row);
+            setFinance(financeToForm(row));
+            refreshTripExtras(trip.id);
+          } catch (e) {
+            Alert.alert(t('orderImport.finance.saveFailed', 'Не вдалося зберегти фінанси'), serverMessage(e) ?? undefined);
+            return;
+          }
         }
       } else {
         const title = tripName.trim() || t('truckPanel.newTrip.tripFallbackName', 'Новий рейс');
@@ -398,23 +455,36 @@ export function TripForm({
     return parseTime(s.windowEnd);
   };
 
-  return (
-    <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
+  /** Inline: back to the trip as it is saved. */
+  const revert = () => {
+    setSeededFor(null);
+    setMoneyFor(savedMoney);
+    setFinance(financeToForm(savedMoney));
+  };
+  const changed = typed || moneyDirty;
+
+  const body = (
+    <>
       <View style={{ flex: 1, backgroundColor: c.background }}>
+        {inline ? null : (
         <View style={[styles.header, { backgroundColor: c.card, borderBottomColor: c.border, paddingTop: insets.top + Spacing.xs }]}>
           <Pressable onPress={onClose} hitSlop={10} style={{ padding: 4 }}>
             <Ionicons name="close" size={24} color={c.foreground} />
           </Pressable>
-          <Text style={[styles.headerText, { color: c.foreground }]}>
-            {isEdit ? t('truckPanel.newTrip.editTitle', 'Редагувати рейс') : t('truckPanel.newTrip.title', 'Новий рейс')}
-          </Text>
+          <View style={styles.headerTitle}>
+            <Text style={[styles.headerText, { color: c.foreground }]}>
+              {isEdit ? t('truckPanel.newTrip.editTitle', 'Редагувати рейс') : t('truckPanel.newTrip.title', 'Новий рейс')}
+            </Text>
+            {subtitle ? <Text style={{ fontSize: 12, color: c.mutedForeground }}>{subtitle}</Text> : null}
+          </View>
           <Pressable onPress={handleSave} disabled={saving} hitSlop={10} style={{ padding: 4 }}>
             {saving ? <ActivityIndicator color={c.primary} /> : <Text style={[styles.save, { color: c.primary }]}>{t('common.save', 'Зберегти')}</Text>}
           </Pressable>
         </View>
+        )}
 
         {/* Keeps the focused field (address, ref, notes…) above the keyboard. */}
-        <InsetKeyboardScrollView key={formKey} bottomGap={Spacing.xl} insetIOS contentContainerStyle={{ padding: Spacing.md, gap: Spacing.lg }}>
+        <InsetKeyboardScrollView key={formKey} bottomGap={Spacing.xl} insetIOS={!inline} contentContainerStyle={{ padding: Spacing.md, gap: Spacing.lg }}>
           {/* Driver */}
           <Field label={t('truckPanel.newTrip.driverLabel', 'Водій')} c={c}>
             <Pressable onPress={() => setDriverPickerOpen(true)} style={[styles.input, styles.row, { backgroundColor: c.card, borderColor: c.border }]}>
@@ -499,8 +569,8 @@ export function TripForm({
             <TextInput value={notes} onChangeText={setNotes} placeholder="…" placeholderTextColor={c.mutedForeground} multiline style={[styles.input, { minHeight: 70, textAlignVertical: 'top', backgroundColor: c.card, borderColor: c.border, color: c.foreground }]} />
           </Field>
 
-          {/* Finance — managers only; edited later from the trip header */}
-          {!isEdit ? <FinanceFields c={c} value={finance} onChange={setFinance} /> : null}
+          {/* Finance — managers only; edited later from the trip header or the planner */}
+          {!isEdit || (inline && moneyLoaded) ? <FinanceFields c={c} value={finance} onChange={setFinance} /> : null}
 
           {/* Reset — new trips only: clears every field and the order import */}
           {!isEdit ? (
@@ -516,6 +586,30 @@ export function TripForm({
             </Pressable>
           ) : null}
         </InsetKeyboardScrollView>
+        {inline ? (
+          <View style={[styles.footer, { backgroundColor: c.card, borderTopColor: c.border, paddingBottom: bottomBarPadding(insets) }]}>
+            <Pressable
+              onPress={revert}
+              disabled={!changed || saving}
+              accessibilityRole="button"
+              style={[styles.footerBtn, { flex: 1, borderWidth: 1, borderColor: c.border, opacity: changed && !saving ? 1 : 0.5 }]}
+            >
+              <Text style={[styles.footerText, { color: c.foreground }]}>{t('common.cancel', 'Скасувати')}</Text>
+            </Pressable>
+            <Pressable
+              onPress={handleSave}
+              disabled={!changed || saving}
+              accessibilityRole="button"
+              style={[styles.footerBtn, { flex: 2, backgroundColor: c.primary, opacity: changed && !saving ? 1 : 0.5 }]}
+            >
+              {saving ? (
+                <ActivityIndicator color={c.primaryForeground} />
+              ) : (
+                <Text style={[styles.footerText, { color: c.primaryForeground }]}>{t('common.save', 'Зберегти')}</Text>
+              )}
+            </Pressable>
+          </View>
+        ) : null}
       </View>
 
       {/* Driver picker */}
@@ -573,6 +667,13 @@ export function TripForm({
           onChange={onPickerChange}
         />
       )}
+    </>
+  );
+
+  if (inline) return body;
+  return (
+    <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
+      {body}
     </Modal>
   );
 }
@@ -699,7 +800,11 @@ function DateChip({ label, onPress, c, filled }: { label: string; onPress: () =>
 
 const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: Spacing.md, paddingBottom: Spacing.sm, borderBottomWidth: StyleSheet.hairlineWidth },
+  headerTitle: { flexShrink: 1, alignItems: 'center' },
   headerText: { fontSize: 16, fontWeight: '700' },
+  footer: { flexDirection: 'row', gap: Spacing.sm, paddingHorizontal: Spacing.md, paddingTop: Spacing.sm, borderTopWidth: StyleSheet.hairlineWidth },
+  footerBtn: { minHeight: 46, borderRadius: Radius.md, alignItems: 'center', justifyContent: 'center' },
+  footerText: { fontSize: 15, fontWeight: '700' },
   save: { fontSize: 15, fontWeight: '700' },
   label: { fontSize: 13, fontWeight: '600' },
   input: { borderWidth: 1, borderRadius: Radius.md, paddingHorizontal: Spacing.md, paddingVertical: Spacing.sm + 2, fontSize: 15 },

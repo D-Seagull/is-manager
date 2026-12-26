@@ -78,6 +78,8 @@ export default function ManagerLayout() {
         <Stack.Screen name="dm/[userId]" />
         <Stack.Screen name="group/[groupId]" />
         <Stack.Screen name="truck/[truckId]" />
+        <Stack.Screen name="planner/index" />
+        <Stack.Screen name="planner/[truckId]" />
       </Stack>
       <PushNoticeOverlay />
       <TripStatusBanner />

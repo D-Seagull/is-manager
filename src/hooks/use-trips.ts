@@ -61,6 +61,7 @@ export function useCreateTrip() {
     },
     onSuccess: (trip) => {
       qc.invalidateQueries({ queryKey: ['trips-by-truck', trip.truck?.id] });
+      qc.invalidateQueries({ queryKey: ['planner'] });
       qc.invalidateQueries({ queryKey: ['trucks-my'] });
       // The trip's documents disappear with it — drop their cache too, or
       // the Documents tab keeps listing files of a trip that is gone.
@@ -94,6 +95,7 @@ export function useUpdateTripInfo(truckId: string) {
     onSuccess: (trip) => {
       qc.invalidateQueries({ queryKey: ['trips-by-truck', truckId] });
       qc.invalidateQueries({ queryKey: ['trip', trip.id] });
+      qc.invalidateQueries({ queryKey: ['planner'] });
     },
   });
 }
@@ -109,6 +111,7 @@ export function useUpdateTripStatus(truckId: string) {
     onSuccess: (trip) => {
       qc.invalidateQueries({ queryKey: ['trips-by-truck', truckId] });
       qc.invalidateQueries({ queryKey: ['trip', trip.id] });
+      qc.invalidateQueries({ queryKey: ['planner'] });
       qc.invalidateQueries({ queryKey: ['trucks-my'] });
       // The trip's documents disappear with it — drop their cache too, or
       // the Documents tab keeps listing files of a trip that is gone.
@@ -136,6 +139,7 @@ export function useDeleteTrip(truckId?: string | null) {
       // 'trips-all' feeds the company-wide Trips screen, which deletes too.
       qc.invalidateQueries({ queryKey: ['trips-all'] });
       qc.invalidateQueries({ queryKey: ['trips'] });
+      qc.invalidateQueries({ queryKey: ['planner'] });
       qc.invalidateQueries({ queryKey: ['trucks-my'] });
       // The trip's documents disappear with it — drop their cache too, or
       // the Documents tab keeps listing files of a trip that is gone.
@@ -158,6 +162,7 @@ export function useRestoreTrip(truckId?: string | null) {
       qc.invalidateQueries({ queryKey: ['trips-all'] });
       qc.invalidateQueries({ queryKey: ['trips'] });
       qc.invalidateQueries({ queryKey: ['trip', id] });
+      qc.invalidateQueries({ queryKey: ['planner'] });
       qc.invalidateQueries({ queryKey: ['trucks-my'] });
     },
   });
@@ -174,6 +179,7 @@ export function useReassignTrip(truckId: string) {
     onSuccess: (trip) => {
       qc.invalidateQueries({ queryKey: ['trips-by-truck', truckId] });
       qc.invalidateQueries({ queryKey: ['trip', trip.id] });
+      qc.invalidateQueries({ queryKey: ['planner'] });
     },
   });
 }
@@ -226,6 +232,7 @@ export function useAssignTruck() {
       qc.invalidateQueries({ queryKey: ['trips-by-truck'] });
       qc.invalidateQueries({ queryKey: ['trips-all'] });
       qc.invalidateQueries({ queryKey: ['trip', trip.id] });
+      qc.invalidateQueries({ queryKey: ['planner'] });
       qc.invalidateQueries({ queryKey: ['trucks-my'] });
       qc.invalidateQueries({ queryKey: ['trucks-all'] });
       qc.invalidateQueries({ queryKey: ['truck', trip.truck?.id] });

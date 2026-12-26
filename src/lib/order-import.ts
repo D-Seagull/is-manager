@@ -27,6 +27,8 @@ export interface OrderFinance {
   loadedKm: number | null;
   emptyKm: number | null;
   tolls: number | null;
+  /** What the client pays (subcontractors): the margin counts from it. */
+  salePrice?: number | null;
 }
 
 export interface TripFinanceData extends OrderFinance {
@@ -103,6 +105,7 @@ export interface FinanceFormData {
   loadedKm: string;
   emptyKm: string;
   tolls: string;
+  salePrice: string;
 }
 
 export const emptyFinance = (): FinanceFormData => ({
@@ -111,6 +114,7 @@ export const emptyFinance = (): FinanceFormData => ({
   loadedKm: '',
   emptyKm: '',
   tolls: '',
+  salePrice: '',
 });
 
 const str = (v: number | null | undefined) =>
@@ -123,6 +127,7 @@ export function financeToForm(f: OrderFinance | null | undefined): FinanceFormDa
     loadedKm: str(f?.loadedKm),
     emptyKm: str(f?.emptyKm),
     tolls: str(f?.tolls),
+    salePrice: str(f?.salePrice),
   };
 }
 
@@ -143,27 +148,44 @@ export function financePayload(f: FinanceFormData): OrderFinance {
     loadedKm: num(f.loadedKm, true),
     emptyKm: num(f.emptyKm, true),
     tolls: num(f.tolls),
+    salePrice: num(f.salePrice),
   };
 }
 
 /** Anything worth saving (a currency alone is not). */
 export function hasFinance(f: FinanceFormData): boolean {
   const p = financePayload(f);
-  return [p.freightRate, p.loadedKm, p.emptyKm, p.tolls].some((v) => v !== null);
+  return [p.freightRate, p.loadedKm, p.emptyKm, p.tolls, p.salePrice].some((v) => v != null);
+}
+
+/** Sale price − carrier rate, when both are set (same currency). */
+export function margin(f: Pick<OrderFinance, 'freightRate' | 'salePrice'>): number | null {
+  if (f.salePrice == null || f.freightRate == null) return null;
+  return Math.round((f.salePrice - f.freightRate) * 100) / 100;
 }
 
 /** "1 451,30 EUR · 1264 km + 240 empty · tolls 368,42" — parts as plain data. */
 export function financeSummaryParts(
   f: OrderFinance,
   locale: string,
-): { rate: string | null; loadedKm: number | null; emptyKm: number | null; tolls: string | null } {
+): {
+  rate: string | null;
+  loadedKm: number | null;
+  emptyKm: number | null;
+  tolls: string | null;
+  sale: string | null;
+  margin: string | null;
+} {
   const money = (v: number) =>
     v.toLocaleString(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const gain = margin(f);
   return {
     rate: f.freightRate === null ? null : `${money(f.freightRate)} ${f.currency ?? ''}`.trim(),
     loadedKm: f.loadedKm,
     emptyKm: f.emptyKm,
     tolls: f.tolls === null ? null : money(f.tolls),
+    sale: f.salePrice == null ? null : money(f.salePrice),
+    margin: gain === null ? null : `${money(gain)} ${f.currency ?? ''}`.trim(),
   };
 }
 

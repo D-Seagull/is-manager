@@ -12,7 +12,9 @@ import {
   View,
 } from 'react-native';
 
+import { green, red } from '@/components/planner/tones';
 import { Colors, Radius, Spacing } from '@/constants/theme';
+import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useSaveTripFinance, useTripFinance, useTripOrder } from '@/hooks/use-order-import';
 import { openRemoteFile } from '@/lib/open-file';
 import {
@@ -20,13 +22,18 @@ import {
   financePayload,
   financeSummaryParts,
   financeToForm,
+  margin,
   serverMessage,
   type FinanceFormData,
 } from '@/lib/order-import';
 
 type C = (typeof Colors)['light'];
 
-/** Freight / km / tolls inputs, with the "managers only" mark. */
+/**
+ * Money and distance of a trip, with the "managers only" mark: carrier rate
+ * and the client's price, the margin between them, kilometres and tolls.
+ * Units sit inside the boxes; one currency for every amount.
+ */
 export function FinanceFields({
   c,
   value,
@@ -36,38 +43,71 @@ export function FinanceFields({
   value: FinanceFormData;
   onChange: (v: FinanceFormData) => void;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const scheme = useColorScheme() ?? 'light';
   const set = (key: keyof FinanceFormData) => (v: string) => onChange({ ...value, [key]: v });
-  const input = [styles.input, { backgroundColor: c.card, borderColor: c.border, color: c.foreground }];
-  const small = (label: string, key: keyof FinanceFormData, kb: 'decimal-pad' | 'number-pad') => (
-    <View style={{ flex: 1, gap: 4 }}>
-      <Text style={[styles.small, { color: c.mutedForeground }]} numberOfLines={1}>{label}</Text>
-      <TextInput value={value[key]} onChangeText={set(key)} keyboardType={kb} style={input} />
-    </View>
-  );
+  const currency = value.currency.trim().toUpperCase();
+  const box = [styles.box, { backgroundColor: c.card, borderColor: c.border }];
+  const field = (key: keyof FinanceFormData, unit: string, kb: 'decimal-pad' | 'number-pad') => {
+    const label = t(`orderImport.finance.${key}`);
+    return (
+      <View style={styles.cell}>
+        <Text style={[styles.small, { color: c.mutedForeground }]} numberOfLines={1}>{label}</Text>
+        <View style={box}>
+          <TextInput
+            value={value[key]}
+            onChangeText={set(key)}
+            keyboardType={kb}
+            accessibilityLabel={`${label}, ${unit}`}
+            style={[styles.boxInput, { color: c.foreground }]}
+          />
+          <Text style={[styles.small, { color: c.mutedForeground }]}>{unit}</Text>
+        </View>
+      </View>
+    );
+  };
+  const gain = margin(financePayload(value));
+  const tone = gain === null ? null : gain < 0 ? red(scheme) : green(scheme);
   return (
     <View style={{ gap: Spacing.sm }}>
       <View style={styles.row}>
-        <Text style={[styles.label, { color: c.mutedForeground }]}>{t('orderImport.finance.title', 'Фінанси')}</Text>
-        <Ionicons name="lock-closed-outline" size={12} color={c.mutedForeground} />
-        <Text style={[styles.small, { color: c.mutedForeground }]}>
+        <Ionicons name="lock-closed-outline" size={13} color={c.mutedForeground} />
+        <Text style={[styles.label, { color: c.foreground }]}>{t('orderImport.finance.title', 'Фінанси')}</Text>
+        <Text style={[styles.small, { color: c.mutedForeground, flex: 1 }]} numberOfLines={1}>
           {t('orderImport.finance.managersOnly', 'бачать лише менеджери')}
         </Text>
+        <TextInput
+          value={value.currency}
+          onChangeText={(v) => set('currency')(v.toUpperCase())}
+          autoCapitalize="characters"
+          maxLength={3}
+          accessibilityLabel={t('orderImport.finance.currency', 'Валюта')}
+          style={[styles.input, styles.currency, { backgroundColor: c.card, borderColor: c.border, color: c.foreground }]}
+        />
       </View>
       <View style={styles.row}>
-        <View style={{ flex: 2, gap: 4 }}>
-          <Text style={[styles.small, { color: c.mutedForeground }]}>{t('orderImport.finance.freightRate', 'Ставка')}</Text>
-          <TextInput value={value.freightRate} onChangeText={set('freightRate')} keyboardType="decimal-pad" placeholder="1451.30" placeholderTextColor={c.mutedForeground} style={input} />
-        </View>
-        <View style={{ width: 72, gap: 4 }}>
-          <Text style={[styles.small, { color: c.mutedForeground }]}>{t('orderImport.finance.currency', 'Валюта')}</Text>
-          <TextInput value={value.currency} onChangeText={(v) => set('currency')(v.toUpperCase())} autoCapitalize="characters" maxLength={3} style={input} />
-        </View>
+        {field('freightRate', currency, 'decimal-pad')}
+        {field('salePrice', currency, 'decimal-pad')}
       </View>
       <View style={styles.row}>
-        {small(t('orderImport.finance.loadedKm', 'Км з вантажем'), 'loadedKm', 'number-pad')}
-        {small(t('orderImport.finance.emptyKm', 'Км порожнього пробігу'), 'emptyKm', 'number-pad')}
-        {small(t('orderImport.finance.tolls', 'Платні дороги'), 'tolls', 'decimal-pad')}
+        <View style={styles.cell}>
+          <Text style={[styles.small, { color: c.mutedForeground }]} numberOfLines={1}>{t('orderImport.finance.margin')}</Text>
+          <View
+            accessible
+            accessibilityHint={gain === null ? t('orderImport.finance.salePriceHint') : undefined}
+            style={[styles.box, { borderColor: tone ? tone.bg : c.border, backgroundColor: tone ? tone.bg : c.muted }]}
+          >
+            <Text style={[styles.boxValue, { color: tone ? tone.fg : c.mutedForeground }]} numberOfLines={1}>
+              {gain === null ? '—' : gain.toLocaleString(i18n.language, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+            </Text>
+            {gain === null ? null : <Text style={[styles.small, { color: tone?.fg }]}>{currency}</Text>}
+          </View>
+        </View>
+        {field('loadedKm', t('orderImport.finance.km'), 'number-pad')}
+      </View>
+      <View style={styles.row}>
+        {field('emptyKm', t('orderImport.finance.km'), 'number-pad')}
+        {field('tolls', currency, 'decimal-pad')}
       </View>
     </View>
   );
@@ -96,6 +136,8 @@ export function TripFinanceLine({ c, tripId }: { c: C; tripId: string }) {
   ].filter(Boolean);
   if (km.length) parts.push(km.join(' + '));
   if (p?.tolls) parts.push(t('orderImport.finance.tollsValue', 'дороги {{value}}', { value: p.tolls }));
+  if (p?.sale) parts.push(t('orderImport.finance.saleValue', { value: p.sale }));
+  if (p?.margin) parts.push(t('orderImport.finance.marginValue', { value: p.margin }));
   const line = parts.join(' · ');
 
   const openOrder = async () => {
@@ -168,6 +210,11 @@ const styles = StyleSheet.create({
   label: { fontSize: 13, fontWeight: '600' },
   small: { fontSize: 11 },
   input: { borderWidth: 1, borderRadius: Radius.sm, paddingHorizontal: Spacing.sm, paddingVertical: 7, fontSize: 14 },
+  cell: { flex: 1, minWidth: 0, gap: 4 },
+  box: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 42, borderWidth: 1, borderRadius: Radius.sm, paddingHorizontal: 10 },
+  boxInput: { flex: 1, minWidth: 0, fontSize: 15, paddingVertical: 8 },
+  boxValue: { flex: 1, fontSize: 15, fontWeight: '700' },
+  currency: { width: 58, textAlign: 'center', fontWeight: '700' },
   line: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: Spacing.md, paddingVertical: Spacing.sm, borderTopWidth: StyleSheet.hairlineWidth },
   iconBtn: { padding: 4 },
   backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'center', padding: Spacing.md },

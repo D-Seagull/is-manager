@@ -158,6 +158,7 @@ export function useUpdateTruck() {
       qc.invalidateQueries({ queryKey: ['trucks-my'] });
       qc.invalidateQueries({ queryKey: ['trucks-all'] });
       qc.invalidateQueries({ queryKey: ['truck', id] });
+      qc.invalidateQueries({ queryKey: ['planner'] });
     },
   });
 }

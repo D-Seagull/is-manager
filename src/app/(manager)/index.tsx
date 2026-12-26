@@ -1,5 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
-import { router } from 'expo-router';
+import { router, useIsFocused } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
@@ -17,7 +17,10 @@ import { useGroupUnread } from '@/hooks/use-groups';
 import { useMyTrucks } from '@/hooks/use-my-trucks';
 import { useNewBugCount } from '@/hooks/use-admin';
 import { useTripUnread } from '@/hooks/use-notifications';
+import { usePlannerBoard } from '@/hooks/use-planner';
 import { fullName } from '@/lib/format';
+import { needAttention } from '@/lib/planner';
+import { defaultPick, trucksInPick } from '@/lib/planner-scope';
 import { resolveDisplayStatus, STATUS_HEX } from '@/lib/status';
 import { useUser } from '@/store/auth';
 
@@ -38,6 +41,9 @@ type Hero = {
   href: string;
   sub: string;
   badge?: number;
+  badgeColor?: string;
+  /** What the number means, for a screen reader. */
+  badgeLabel?: string;
 };
 
 export default function HomeScreen() {
@@ -106,6 +112,29 @@ export default function HomeScreen() {
   const isAdmin = role === 'ADMIN';
   const newBugs = useNewBugCount(isAdmin);
 
+  // The planner: how many trucks it opens on ask for attention now. A
+  // teamlead's board loads the whole company once (same query as the screen).
+  const isLead = role === 'TEAMLEAD';
+  const focused = useIsFocused(); // stays mounted under every screen
+  const { data: board } = usePlannerBoard(isLead ? 'all' : 'my', !!role && !isAdmin && focused);
+  const attention = board
+    ? needAttention({
+        now: board.now,
+        trucks: trucksInPick(board.trucks, defaultPick(board.trucks, isLead, user?.id), user?.id, []),
+      })
+    : 0;
+  const plannerHero: Hero = {
+    key: 'planner',
+    label: t('planner.title'),
+    icon: 'calendar-outline',
+    color: '#3B6EE0',
+    href: '/(manager)/planner',
+    sub: t('planner.phone.homeSub'),
+    badge: attention,
+    badgeColor: '#B45309',
+    badgeLabel: t('planner.phone.attention', { count: attention }),
+  };
+
   // Admin sees ONLY the admin panel — the manager hub (chat/trips/trucks/…) is
   // hidden. Hero = the dashboard; tiles = the panel sections (mirrors the web
   // admin sidebar: Companies + Bug reports).
@@ -121,6 +150,7 @@ export default function HomeScreen() {
   const heroes: Hero[] = isAdmin
     ? [dashboardHero]
     : [
+        plannerHero,
         ...(elevated ? [managersHero] : []),
         ...(showMyTrucks ? [myTrucksHero] : []),
       ];
@@ -173,7 +203,11 @@ export default function HomeScreen() {
               <Text style={[styles.heroSub, { color: c.mutedForeground }]}>{h.sub}</Text>
             </View>
             {h.badge && h.badge > 0 ? (
-              <View style={[styles.heroBadge, { backgroundColor: c.destructive }]}>
+              <View
+                accessible={!!h.badgeLabel}
+                accessibilityLabel={h.badgeLabel}
+                style={[styles.heroBadge, { backgroundColor: h.badgeColor ?? c.destructive }]}
+              >
                 <Text style={styles.badgeText}>{h.badge > 99 ? '99+' : h.badge}</Text>
               </View>
             ) : null}
