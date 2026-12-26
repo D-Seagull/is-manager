@@ -528,7 +528,8 @@
     "ASSIGNED": "Zugewiesen",
     "ACCEPTED": "Angenommen",
     "ON_WAY": "Unterwegs",
-    "ON_SITE": "Vor Ort",
+    "ON_SITE": "An der Beladung",
+    "ON_SITE_UNLOADING": "An der Entladung",
     "LOADED": "Beladen",
     "DELIVERED": "Zugestellt",
     "pick": "Fahrtstatus"

@@ -18,6 +18,7 @@ import {
   revokeRefreshToken,
 } from '@/lib/auth-api';
 import { followServerUiLocale } from '@/lib/i18n';
+import { readLoginLanguage, saveLoginLanguage } from '@/lib/login-language';
 import {
   configureSocketAuth,
   disconnectSocket,
@@ -184,7 +185,7 @@ export const useAuthStore = create<AuthState>()(
           get().logout();
           throw new Error('MANAGER_ONLY');
         }
-        void followServerUiLocale(finalUser.uiLocale);
+        void syncUiLocale(finalUser);
         // Open the socket connection now that we have a token.
         getSocket(get().token ?? undefined);
       },
@@ -206,7 +207,7 @@ export const useAuthStore = create<AuthState>()(
           }
           set({ user, isLoading: false });
           // Мову могли змінити на іншому пристрої, поки застосунок був закритий.
-          void followServerUiLocale(user.uiLocale);
+          void syncUiLocale(user);
         } catch (err) {
           // No signal / server waking up: keep the saved session and open the
           // app with it — requests retry once the network is back. Only the
@@ -284,6 +285,20 @@ export const useAuthStore = create<AuthState>()(
     },
   ),
 );
+
+/**
+ * Language after sign-in / launch: a pick made on the sign-in screen goes to
+ * the profile; without one we follow a change made on another device.
+ */
+async function syncUiLocale(user: AuthUser) {
+  const pick = await readLoginLanguage();
+  if (!pick) return followServerUiLocale(user.uiLocale);
+  const me = await saveLoginLanguage(pick, user);
+  if (!me || !useAuthStore.getState().token) return;
+  useAuthStore.getState().setUser(me);
+  // Remember the new server value, so the next launch doesn't see a "change".
+  await followServerUiLocale(me.uiLocale);
+}
 
 // Wire the api client to read tokens from the store, silently refresh on 401,
 // and log out only when the refresh itself fails.

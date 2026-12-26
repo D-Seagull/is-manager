@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { TRIP_STATUS_COLORS, type TripStatus } from '@/constants/trip-status';
+import { TRIP_STATUS_COLORS, tripStage, type TripStatus } from '@/constants/trip-status';
 import { Radius, Spacing } from '@/constants/theme';
 import { getSocket } from '@/lib/socket';
 import { useAuthStore } from '@/store/auth';
@@ -19,6 +19,7 @@ interface TripStatusNotice {
   plate: string;
   driverName: string;
   status: TripStatus;
+  atUnloading?: boolean;
 }
 
 const SHOW_MS = 6000;
@@ -75,7 +76,7 @@ export function TripStatusBanner() {
           name: notice.driverName,
           defaultValue: '{{name}}: виїзд не підтверджено після 3 нагадувань',
         })
-      : `${notice.driverName ? `${notice.driverName}: ` : ''}${t(`tripStatus.${notice.status}`, notice.status)}`;
+      : `${notice.driverName ? `${notice.driverName}: ` : ''}${t(`tripStatus.${tripStage(notice)}`, notice.status)}`;
 
   const dismiss = () => setQueue((q) => q.slice(1));
 

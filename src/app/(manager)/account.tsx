@@ -41,6 +41,7 @@ import {
 } from '@/lib/auth-api';
 import { fullName, initials } from '@/lib/format';
 import { setAppLanguage } from '@/lib/i18n';
+import { clearLoginLanguage } from '@/lib/login-language';
 import { PRIVACY_URL, TERMS_URL } from '@/lib/config';
 import { useAlertPrefs } from '@/store/alert-prefs';
 import { useAuthStore, useUser } from '@/store/auth';
@@ -143,6 +144,7 @@ export default function AccountScreen() {
     setUiLocale(value);
     setLangPickerOpen(false);
     setAppLanguage(value);
+    void clearLoginLanguage();
     void updateMe({
       uiLocale: value,
       ...(CHAT_LANGS.includes(value as AppLanguage)

@@ -533,7 +533,8 @@
     "ASSIGNED": "Przypisany",
     "ACCEPTED": "Zaakceptowany",
     "ON_WAY": "W drodze",
-    "ON_SITE": "Na miejscu",
+    "ON_SITE": "Na załadunku",
+    "ON_SITE_UNLOADING": "Na rozładunku",
     "LOADED": "Załadowany",
     "DELIVERED": "Dostarczony",
     "pick": "Status trasy"

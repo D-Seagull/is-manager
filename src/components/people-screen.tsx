@@ -16,6 +16,7 @@ import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ChatAvatar } from '@/components/chat-avatar';
+import { DRIVER_APP_LANGUAGES } from '@/components/driver-language-row';
 import { SectionHeader } from '@/components/section-header';
 import { StatusDot } from '@/components/status-dot';
 import { useLastSeenText } from '@/components/last-seen';
@@ -178,13 +179,15 @@ function CreateModal({ kind, visible, onClose }: { kind: 'driver' | 'manager'; v
   const [lastName, setLastName] = useState('');
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
+  // Driver app language — same default as the web form.
+  const [language, setLanguage] = useState('EN');
   const [saving, setSaving] = useState(false);
 
   // Empty form every time the modal opens.
   const [wasVisible, setWasVisible] = useState(visible);
   if (visible !== wasVisible) {
     setWasVisible(visible);
-    if (visible) { setFirstName(''); setLastName(''); setPhone(''); setEmail(''); }
+    if (visible) { setFirstName(''); setLastName(''); setPhone(''); setEmail(''); setLanguage('EN'); }
   }
 
   const canSave = kind === 'driver' ? firstName.trim() && phone.trim() : email.trim() && phone.trim();
@@ -197,6 +200,7 @@ function CreateModal({ kind, visible, onClose }: { kind: 'driver' | 'manager'; v
       firstName: firstName.trim(),
       lastName: lastName.trim() || null,
       phone: phone.trim(),
+      language,
     });
     onClose();
   };
@@ -239,6 +243,30 @@ function CreateModal({ kind, visible, onClose }: { kind: 'driver' | 'manager'; v
           <Input label={t('settings.name.first', "Ім'я")} value={firstName} onChangeText={setFirstName} c={c} />
           <Input label={t('settings.name.last', 'Прізвище')} value={lastName} onChangeText={setLastName} c={c} />
           <Input label={t('login.phone', 'Телефон')} value={phone} onChangeText={setPhone} c={c} keyboardType="phone-pad" placeholder="+48…" />
+          {kind === 'driver' && (
+            <View style={{ gap: Spacing.xs }}>
+              <Text style={{ fontSize: 13, fontWeight: '600', color: c.mutedForeground }}>{t('settings.language.title', 'Мова')}</Text>
+              <View style={styles.langChips}>
+                {Object.entries(DRIVER_APP_LANGUAGES).map(([value, name]) => {
+                  const selected = value === language;
+                  return (
+                    <Pressable
+                      key={value}
+                      onPress={() => setLanguage(value)}
+                      accessibilityRole="radio"
+                      accessibilityState={{ selected }}
+                      style={[
+                        styles.langChip,
+                        { borderColor: selected ? c.primary : c.border, backgroundColor: selected ? c.primary : c.card },
+                      ]}
+                    >
+                      <Text style={{ fontSize: 14, color: selected ? '#fff' : c.foreground, fontWeight: selected ? '600' : '400' }}>{name}</Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+            </View>
+          )}
           {kind === 'manager' ? (
             <Text style={{ fontSize: 12, color: c.mutedForeground }}>{t('managers.inviteHint', 'Менеджер отримає лист із паролем на вказаний email.')}</Text>
           ) : (
@@ -281,5 +309,7 @@ const styles = StyleSheet.create({
   lastSeen: { fontSize: 11, marginTop: 1 },
   mHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: Spacing.md, paddingBottom: Spacing.sm, borderBottomWidth: StyleSheet.hairlineWidth },
   mTitle: { fontSize: 16, fontWeight: '700' },
+  langChips: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.sm },
+  langChip: { borderWidth: 1, borderRadius: Radius.md, paddingHorizontal: Spacing.md, paddingVertical: Spacing.sm },
   input: { borderWidth: 1, borderRadius: Radius.md, paddingHorizontal: Spacing.md, paddingVertical: Spacing.sm + 2, fontSize: 15 },
 });

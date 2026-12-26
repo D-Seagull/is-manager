@@ -16,6 +16,7 @@ import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { BrandLogo } from '@/components/brand-logo';
+import { LANGUAGE_BAR_HEIGHT, LoginLanguagePicker } from '@/components/login-language-picker';
 import { Colors, Radius, Spacing } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useAuthStore } from '@/store/auth';
@@ -85,6 +86,7 @@ export default function LoginScreen() {
         {/* Scrolls, so on a short screen the focused field and the button
             stay above the keyboard instead of hiding under it. */}
         <KeyboardAwareScrollView
+          style={{ marginTop: LANGUAGE_BAR_HEIGHT }}
           contentContainerStyle={styles.content}
           keyboardShouldPersistTaps="handled"
           bottomOffset={Spacing.xl}
@@ -211,6 +213,7 @@ export default function LoginScreen() {
           </View>
         </KeyboardAwareScrollView>
       </SafeAreaView>
+      <LoginLanguagePicker />
     </View>
   );
 }

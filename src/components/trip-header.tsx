@@ -18,7 +18,7 @@ import {
 
 import { ReassignTruckModal } from '@/components/reassign-truck-modal';
 import { TripForm } from '@/components/trip-form';
-import { TRIP_STATUSES, TRIP_STATUS_COLORS } from '@/constants/trip-status';
+import { TRIP_STAGES, TRIP_STATUS_COLORS, tripStage } from '@/constants/trip-status';
 import { Colors, Radius, Spacing } from '@/constants/theme';
 import { bottomBarPadding } from '@/lib/insets';
 import { useColorScheme } from '@/hooks/use-color-scheme';
@@ -98,7 +98,8 @@ export function TripHeader({ tripId }: { tripId: string }) {
 
   if (!trip) return null;
 
-  const statusCol = TRIP_STATUS_COLORS[trip.status];
+  const stage = tripStage(trip);
+  const statusCol = TRIP_STATUS_COLORS[stage];
   // Спільна дія менеджерів і тімлідів — не привʼязана до того, хто веде рейс.
   // Дзеркалить веб.
   const canReassign =
@@ -135,7 +136,7 @@ export function TripHeader({ tripId }: { tripId: string }) {
         </Pressable>
         <Pressable onPress={() => setStatusOpen(true)} style={[styles.statusPill, { backgroundColor: statusCol.bg, borderColor: statusCol.border }]}>
           <Text style={[styles.statusText, { color: statusCol.fg }]} numberOfLines={1}>
-            {t(`tripStatus.${trip.status}`, trip.status)}
+            {t(`tripStatus.${stage}`, stage)}
           </Text>
           <Ionicons name="chevron-down" size={12} color={statusCol.fg} />
         </Pressable>
@@ -172,14 +173,14 @@ export function TripHeader({ tripId }: { tripId: string }) {
         <Pressable style={styles.backdrop} onPress={() => setStatusOpen(false)}>
           <Pressable style={[styles.sheet, { backgroundColor: c.card, paddingBottom: Math.max(Spacing.xl, bottomBarPadding(insets)) }]} onPress={(e) => e.stopPropagation()}>
             <Text style={[styles.sheetTitle, { color: c.foreground }]}>{t('tripStatus.pick', 'Статус рейсу')}</Text>
-            {TRIP_STATUSES.map((st) => {
+            {TRIP_STAGES.map((st) => {
               const col = TRIP_STATUS_COLORS[st];
-              const selected = st === trip.status;
+              const selected = st === stage;
               return (
                 <Pressable
                   key={st}
                   onPress={() => {
-                    if (st !== trip.status) updateStatus.mutate({ id: trip.id, status: st });
+                    if (st !== stage) updateStatus.mutate({ id: trip.id, stage: st });
                     setStatusOpen(false);
                   }}
                   style={({ pressed }) => [styles.sheetItem, { backgroundColor: selected || pressed ? c.muted : 'transparent' }]}

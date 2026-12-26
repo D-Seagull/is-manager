@@ -8,9 +8,11 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { CallSheet } from '@/components/call-sheet';
 import { ChatAvatar } from '@/components/chat-avatar';
+import { DriverLanguageRow } from '@/components/driver-language-row';
 import { DriverPhoneRow } from '@/components/driver-phone-row';
 import { LoginCodeButton } from '@/components/login-code-button';
 import { NotificationsBell } from '@/components/notifications-bell';
+import { PersonNameEditor } from '@/components/person-name-editor';
 import { StatusDot } from '@/components/status-dot';
 import { Colors, Radius, Spacing } from '@/constants/theme';
 import { InsetScrollView } from '@/components/inset-list';
@@ -69,7 +71,7 @@ export default function PersonScreen() {
               <View style={styles.dotWrap}><StatusDot user={person} size={13} ring={c.card} /></View>
             </View>
             <View style={{ flex: 1, minWidth: 0 }}>
-              <Text style={[styles.name, { color: c.foreground }]} numberOfLines={1}>{fullName(person) || '—'}</Text>
+              <PersonNameEditor key={`name-${person.id}`} person={person} canEdit={canManageUser(me, person)} c={c} />
               <Text style={[styles.role, { color: c.mutedForeground }]}>{person.role}</Text>
             </View>
           </View>
@@ -104,7 +106,9 @@ export default function PersonScreen() {
             ) : null}
             {person.phone ? <CallSheet visible={callOpen} phone={person.phone} name={fullName(person)} onClose={() => setCallOpen(false)} /> : null}
             {person.email ? <InfoRow icon="mail-outline" label={t('login.email', 'Email')} value={person.email} c={c} onPress={() => Linking.openURL(`mailto:${person.email}`)} /> : null}
-            {person.language ? <InfoRow icon="language-outline" label={t('settings.language.title', 'Мова')} value={langLabels[person.language] ?? person.language} c={c} /> : null}
+            {person.role === 'DRIVER' && canManageUser(me, person) ? (
+              <DriverLanguageRow key={`lang-${person.id}`} driverId={person.id} language={person.language ?? null} c={c} />
+            ) : person.language ? <InfoRow icon="language-outline" label={t('settings.language.title', 'Мова')} value={langLabels[person.language] ?? person.language} c={c} /> : null}
             {person.currentTruck ? <InfoRow iconNode={<MaterialCommunityIcons name="truck-outline" size={16} color={c.mutedForeground} />} label={t('nav.items.trucks', 'Вантажівка')} value={person.currentTruck.plate} c={c} /> : null}
             {person.teamlead ? <InfoRow icon="ribbon-outline" label={t('people.teamlead', 'Тімлід')} value={fullName(person.teamlead) || '—'} c={c} /> : null}
           </View>
@@ -318,7 +322,6 @@ const styles = StyleSheet.create({
   card: { borderWidth: StyleSheet.hairlineWidth, borderRadius: 12, padding: Spacing.md },
   profile: { flexDirection: 'row', alignItems: 'center', gap: Spacing.md },
   dotWrap: { position: 'absolute', right: -2, bottom: -2 },
-  name: { fontSize: 18, fontWeight: '700' },
   role: { fontSize: 13, marginTop: 2, textTransform: 'capitalize' },
   actions: { flexDirection: 'row', gap: Spacing.sm },
   actBtn: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 11, borderRadius: Radius.md },

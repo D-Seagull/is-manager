@@ -101,6 +101,8 @@ export function useCreateDriver() {
       firstName: string;
       lastName?: string | null;
       phone: string;
+      /** Driver app language (UK/EN/PL/LT/RU); the server defaults to EN. */
+      language?: string;
     }) => {
       const res = await api.post('/users/driver', data);
       return res.data;
@@ -148,6 +150,40 @@ export function useUpdateUserPhone() {
         void qc.invalidateQueries({ queryKey: [key] });
       }
       // Чекаємо картку, щоб після збереження не блимнув старий номер.
+      await qc.invalidateQueries({ queryKey: ['user', id] });
+    },
+  });
+}
+
+/** Ім'я / прізвище людини з картки — PATCH /users/:id, як на вебі. */
+export function useUpdateUserName() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ id, firstName, lastName }: { id: string; firstName: string; lastName: string | null }) => {
+      const res = await api.patch(`/users/${id}`, { firstName, lastName });
+      return res.data;
+    },
+    // Ім'я видно в списках людей, чатах і картках вантажівок.
+    onSuccess: async (_d, { id }) => {
+      for (const key of ['company-users', 'conversations', 'truck', 'trucks-all', 'trucks-my']) {
+        void qc.invalidateQueries({ queryKey: [key] });
+      }
+      await qc.invalidateQueries({ queryKey: ['user', id] });
+    },
+  });
+}
+
+/** Мова водія — PATCH /users/:id, як на вебі. Застосунок водія підхоплює її
+ *  одразу (подія `profileUpdated`). */
+export function useUpdateUserLanguage() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ id, language }: { id: string; language: string }) => {
+      const res = await api.patch(`/users/${id}`, { language });
+      return res.data;
+    },
+    onSuccess: async (_d, { id }) => {
+      void qc.invalidateQueries({ queryKey: ['company-users'] });
       await qc.invalidateQueries({ queryKey: ['user', id] });
     },
   });

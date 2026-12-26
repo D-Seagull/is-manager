@@ -12,7 +12,7 @@ import { ChatAvatar } from '@/components/chat-avatar';
 import { ListStatusDot } from '@/components/status-dot';
 import { LastSeen } from '@/components/last-seen';
 import { LicensePlate } from '@/components/license-plate';
-import { TRIP_STATUS_COLORS, TRIP_STATUSES, type TripStatus } from '@/constants/trip-status';
+import { TRIP_STAGES, TRIP_STATUS_COLORS, tripStage, type TripStage } from '@/constants/trip-status';
 import { RepairIcon } from '@/components/repair-icon';
 import { Colors, Radius, Spacing } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
@@ -114,19 +114,20 @@ export function TruckCard({
   const qc = useQueryClient();
   const setRepair = (on: boolean) =>
     updateTruck.mutate({ id: truck.id, data: { status: on ? 'REPAIR' : 'AVAILABLE' } });
-  const setTripStatus = (status: TripStatus) => {
-    if (activeTrip && status !== activeTrip.status) {
+  const activeStage = activeTrip ? tripStage(activeTrip) : null;
+  const setTripStage = (stage: TripStage) => {
+    if (activeTrip && stage !== activeStage) {
       updateTrip.mutate(
-        { id: activeTrip.id, status },
+        { id: activeTrip.id, stage },
         { onSettled: () => void qc.invalidateQueries({ queryKey: ['trucks-all'] }) },
       );
     }
   };
-  if (activeTrip) {
+  if (activeStage) {
     badge = {
-      label: t(`tripStatus.${activeTrip.status}`, activeTrip.status),
-      bg: TRIP_STATUS_COLORS[activeTrip.status].bg,
-      fg: TRIP_STATUS_COLORS[activeTrip.status].fg,
+      label: t(`tripStatus.${activeStage}`, activeStage),
+      bg: TRIP_STATUS_COLORS[activeStage].bg,
+      fg: TRIP_STATUS_COLORS[activeStage].fg,
     };
   } else if (repair) {
     // Repair without a trip: the badge itself says «Ремонт».
@@ -138,8 +139,8 @@ export function TruckCard({
   // the stripe is red; without one the whole card is.
   const stripe = repair
     ? REPAIR_COLOR.accent
-    : activeTrip
-      ? TRIP_STATUS_COLORS[activeTrip.status].fg
+    : activeStage
+      ? TRIP_STATUS_COLORS[activeStage].fg
       : truckStyle.accent;
   const idleRepair = repair && !activeTrip;
 
@@ -317,14 +318,14 @@ export function TruckCard({
               {/* Trip stages (when there is a trip), «Вільна» without one, and
                   the repair flag (manager and up) — the same menu as the web. */}
               {activeTrip
-                ? TRIP_STATUSES.map((st) => {
+                ? TRIP_STAGES.map((st) => {
                     const col = TRIP_STATUS_COLORS[st];
-                    const isCurrent = st === activeTrip.status;
+                    const isCurrent = st === activeStage;
                     return (
                       <Pressable
                         key={st}
                         onPress={() => {
-                          setTripStatus(st);
+                          setTripStage(st);
                           setStatusOpen(false);
                         }}
                         style={({ pressed }) => [
