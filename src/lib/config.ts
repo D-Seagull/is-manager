@@ -38,6 +38,15 @@ export const TERMS_URL = WEB_URL + "/terms";
  */
 export const SENTRY_DSN = readString("SENTRY_DSN", "");
 
+/**
+ * The planner map's style (MapLibre JSON): free OpenStreetMap tiles unless
+ * another provider's is set (MAP_STYLE_URL in app.json → expo.extra).
+ */
+const FREE_MAP_STYLE = "https://tiles.openfreemap.org/styles/liberty";
+export const MAP_STYLE_URL = readString("MAP_STYLE_URL", FREE_MAP_STYLE);
+/** Our colours are made for the free style; another one stays as it is. */
+export const RECOLOR_MAP = MAP_STYLE_URL === FREE_MAP_STYLE;
+
 // Boot-time sanity log — confirms which API the app is talking to. Remove
 // this once the network setup is stable.
 console.log("[config]", { API_URL });

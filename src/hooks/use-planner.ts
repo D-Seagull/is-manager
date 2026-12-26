@@ -346,6 +346,15 @@ export function useSaveParking() {
   });
 }
 
+/** Out of the shared list; only for the company that added it (the server checks). */
+export function useDeleteParking() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (id: string) => (await api.delete(`/planner/parkings/${id}`)).data,
+    onSuccess: () => void qc.invalidateQueries({ queryKey: ['saved-parkings'] }),
+  });
+}
+
 const memoKey = (truckId: string, date: string) => ['truck-memo', truckId, date] as const;
 
 /** My private note about a truck for a day ("" = none). */

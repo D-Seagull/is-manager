@@ -6,10 +6,11 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { InsetKeyboardScrollView, InsetScrollView } from '@/components/inset-list';
 import { Button, Input, Labelled } from '@/components/planner/form-parts';
+import { ParkingMapModal } from '@/components/planner/map/parking-map-modal';
 import { ParkingFields } from '@/components/planner/parking-fields';
 import { Sheet, SheetItem } from '@/components/planner/sheet';
 import { TimeField, WhenPicker } from '@/components/planner/time-field';
-import { green } from '@/components/planner/tones';
+import { amber, green } from '@/components/planner/tones';
 import { TruckMemo } from '@/components/planner/truck-memo';
 import { Colors, Radius, Spacing } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
@@ -29,11 +30,13 @@ import {
   PAUSE_HOURS,
   type DayPlan,
   type DayPlanDraft,
+  type ParkingDraft,
 } from '@/lib/day-plan';
 import { formatDate, formatDateTime } from '@/lib/format-date';
 import { bottomBarPadding } from '@/lib/insets';
 import { enqueueMessage } from '@/lib/outbox';
 import type { BoardTruck } from '@/lib/planner';
+import { addParking, inPlan, parseCoords, removeParkingAt } from '@/lib/road-places';
 import { stopColor, stopLabel } from '@/lib/stop-types';
 import type { TripStop } from '@/lib/types';
 import { useUser } from '@/store/auth';
@@ -50,6 +53,7 @@ export function DayPlanTab({
   today,
   initialDate,
   stops,
+  withParkings,
 }: {
   truck: BoardTruck;
   /** "YYYY-MM-DD", the board's wall clock. */
@@ -58,11 +62,15 @@ export function DayPlanTab({
   initialDate?: string;
   /** Stops of the truck's current trip, in order. */
   stops: TripStop[];
+  /** Picked on the planner's map: goes into the form right away. */
+  withParkings?: ParkingDraft[];
 }) {
   const { t } = useTranslation();
   const c = Colors[useColorScheme() ?? 'light'];
   const [date, setDate] = useState(initialDate ?? today);
   const [picking, setPicking] = useState(false);
+  /** The picked parkings went into a saved plan: another day must not get them again. */
+  const [picksUsed, setPicksUsed] = useState(false);
   const { data: plan, isLoading, isError, refetch } = useDayPlan(truck.id, date);
 
   const days = [0, 1, 2].map((n) => addDays(today, n));
@@ -117,6 +125,8 @@ export function DayPlanTab({
           date={date}
           plan={plan}
           stops={stops}
+          withParkings={picksUsed ? undefined : withParkings}
+          onKeep={() => setPicksUsed(true)}
         />
       )}
       {picking ? (
@@ -138,6 +148,8 @@ function DayPlanForm({
   date,
   plan,
   stops,
+  withParkings,
+  onKeep,
 }: {
   /** The day pills and the note, which scroll with the form. */
   top: React.ReactNode;
@@ -145,13 +157,28 @@ function DayPlanForm({
   date: string;
   plan: DayPlan | null;
   stops: TripStop[];
+  withParkings?: ParkingDraft[];
+  /** Before the form is saved or deleted. */
+  onKeep: () => void;
 }) {
   const { t } = useTranslation();
   const scheme = useColorScheme() ?? 'light';
   const c = Colors[scheme];
   const insets = useSafeAreaInsets();
   const me = useUser();
-  const [draft, setDraft] = useState<DayPlanDraft>(() => draftFromPlan(plan));
+  const [draft, setDraft] = useState<DayPlanDraft>(() => {
+    const d = draftFromPlan(plan);
+    return { ...d, parkings: (withParkings ?? []).reduce(addParking, d.parkings) };
+  });
+  /** Picked on the map, but the plan already had others. */
+  const [leftOut] = useState(
+    () =>
+      (withParkings ?? []).filter((p) => {
+        const at = parseCoords(p.coords);
+        return at && !inPlan({ lat: at[0], lng: at[1] }, draft.parkings);
+      }).length,
+  );
+  const [mapOpen, setMapOpen] = useState(false);
   // A plan changed elsewhere replaces the form only while nothing is typed in it.
   // (Not a new `key`: my own first save must not remount a form that is sending.)
   const [seed, setSeed] = useState(plan);
@@ -235,6 +262,7 @@ function DayPlanForm({
 
   async function run(job: () => Promise<string>, failed: string) {
     if (busy) return;
+    onKeep();
     setBusy(true);
     setNote(null);
     try {
@@ -311,13 +339,21 @@ function DayPlanForm({
             onRemove={() => setDraft((d) => ({ ...d, parkings: d.parkings.filter((_, n) => n !== i) }))}
           />
         ))}
-        {draft.parkings.length < MAX_PARKINGS ? (
-          <Button
-            kind="ghost"
-            icon="add"
-            label={t('planner.dayPlan.addParking')}
-            onPress={() => setDraft((d) => ({ ...d, parkings: [...d.parkings, emptyParking()] }))}
-          />
+        <View style={styles.parkingButtons}>
+          <Button icon="map-outline" label={t('planner.parkingMap.pick')} onPress={() => setMapOpen(true)} />
+          {draft.parkings.length < MAX_PARKINGS ? (
+            <Button
+              kind="ghost"
+              icon="add"
+              label={t('planner.dayPlan.addParking')}
+              onPress={() => setDraft((d) => ({ ...d, parkings: [...d.parkings, emptyParking()] }))}
+            />
+          ) : null}
+        </View>
+        {leftOut > 0 ? (
+          <Text style={[styles.small, { color: amber(scheme).fg }]}>
+            {t('planner.parkingMap.leftOut', { count: leftOut, max: MAX_PARKINGS })}
+          </Text>
         ) : null}
 
         <Labelled label={t('planner.dayPlan.pause')}>
@@ -518,6 +554,16 @@ function DayPlanForm({
         </View>
       </View>
 
+      {mapOpen ? (
+        <ParkingMapModal
+          truck={truck}
+          stops={stops}
+          parkings={draft.parkings}
+          onAdd={(p) => setDraft((d) => ({ ...d, parkings: addParking(d.parkings, p) }))}
+          onRemove={(p) => setDraft((d) => ({ ...d, parkings: removeParkingAt(d.parkings, p) }))}
+          onClose={() => setMapOpen(false)}
+        />
+      ) : null}
       {stopsOpen ? (
         <Sheet open onClose={() => setStopsOpen(false)} title={t('planner.dayPlan.arrivalStop')}>
           <InsetScrollView bottomGap={0}>
@@ -548,6 +594,7 @@ const styles = StyleSheet.create({
   day: { flexGrow: 1, minHeight: 42, borderWidth: 1, borderRadius: Radius.md, paddingHorizontal: 10, alignItems: 'center', justifyContent: 'center' },
   dayText: { fontSize: 13, fontWeight: '600' },
   row: { flexDirection: 'row', gap: Spacing.sm },
+  parkingButtons: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.sm },
   pause: { flex: 1, minHeight: 46, borderWidth: 1, borderRadius: Radius.md, alignItems: 'center', justifyContent: 'center' },
   pauseText: { fontSize: 14.5, fontWeight: '600' },
   select: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm, minHeight: 46, borderWidth: 1, borderRadius: Radius.md, paddingHorizontal: Spacing.md, paddingVertical: Spacing.sm },

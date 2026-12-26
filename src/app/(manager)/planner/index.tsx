@@ -23,6 +23,7 @@ import { InsetFlatList } from '@/components/inset-list';
 import { BoardCard } from '@/components/planner/board-card';
 import { CalendarView } from '@/components/planner/calendar-view';
 import { CardSheet, type CardSheetView } from '@/components/planner/card-sheet';
+import { MapView } from '@/components/planner/map/map-view';
 import { OrderModal } from '@/components/planner/order-modal';
 import { ManagerSheet, ScopeSheet, scopeLabelKey } from '@/components/planner/scope-sheets';
 import { Dot, SearchField } from '@/components/planner/sheet';
@@ -68,13 +69,14 @@ import { usePlannerPrefs, type PlannerView } from '@/store/planner-prefs';
 const VIEWS: { view: PlannerView; icon: keyof typeof Ionicons.glyphMap }[] = [
   { view: 'board', icon: 'albums-outline' },
   { view: 'calendar', icon: 'calendar-outline' },
+  { view: 'map', icon: 'map-outline' },
 ];
 
 const isUnreachable = (e: unknown) => isAxiosError(e) && !e.response;
 
 /**
  * The dispatcher planner: the board, one column at a time (the web shows all
- * five side by side), or the calendar. The same cards, moves and questions as
+ * five side by side), the calendar or the map. The same cards, moves and questions as
  * is-fleet-frontend/src/app/(app)/planner/page.tsx.
  */
 export default function PlannerScreen() {
@@ -133,6 +135,8 @@ export default function PlannerScreen() {
     [isLead, me?.id],
   );
   const calendarTrucks = useMemo(() => trucks.filter((x) => matchesBoardTruck(x, query)), [trucks, query]);
+  /** All of them, those of the chosen scope first. */
+  const mapTrucks = useMemo(() => [...new Set([...trucks, ...all])], [trucks, all]);
   const menuTruck = menu ? all.find((x) => x.id === menu.truckId) : undefined;
   const loading = isLoading || (scope === 'team' && managersLoading);
   const offline = isUnreachable(failureReason);
@@ -165,7 +169,7 @@ export default function PlannerScreen() {
   // ── what the cards do ──
   // Stable, so a swipe or a letter in the search doesn't redraw every card.
   const openTruck = useCallback(
-    (truck: BoardTruck, tab: 'chat' | 'task' | 'plan' = 'chat', at?: { date?: string; tripId?: string }) =>
+    (truck: BoardTruck, tab: 'chat' | 'task' | 'plan' = 'chat', at?: { date?: string; tripId?: string; parkings?: string }) =>
       router.push({
         pathname: '/(manager)/planner/[truckId]',
         params: { truckId: truck.id, tab, scope: boardScope, ...at },
@@ -282,7 +286,8 @@ export default function PlannerScreen() {
       <SectionHeader
         title={t('planner.title')}
         right={
-          <Pressable
+          // The map has its own choice of a truck, with a search in it.
+          view === 'map' ? undefined : <Pressable
             onPress={() => {
               if (searching) setQuery('');
               setSearching(!searching);
@@ -322,11 +327,11 @@ export default function PlannerScreen() {
             );
           })}
         </View>
-        {searching ? (
+        {searching && view !== 'map' ? (
           <SearchField value={query} onChange={setQuery} placeholder={t('planner.searchPlaceholder')} autoFocus />
         ) : null}
         {/* A lead's choices depend on having own trucks: wait until known. */}
-        {board ? (
+        {board && view !== 'map' ? (
           <View style={styles.chips}>
             {chip('bus-outline', t(scopeLabelKey(scope)), () => setScopeOpen(true), t('planner.scopeLabel'))}
             {isLead && scope === 'team'
@@ -365,6 +370,12 @@ export default function PlannerScreen() {
         <View style={styles.spinner}>
           <ActivityIndicator color={c.primary} />
         </View>
+      ) : view === 'map' ? (
+        <MapView
+          trucks={mapTrucks}
+          canPlan={canPlan}
+          onPlan={(truck, parkings) => openTruck(truck, 'plan', { parkings: JSON.stringify(parkings) })}
+        />
       ) : trucks.length === 0 ? (
         <View style={styles.center}>
           <ScreenPlaceholder

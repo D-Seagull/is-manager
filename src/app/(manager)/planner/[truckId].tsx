@@ -19,6 +19,7 @@ import { useBackToParent } from '@/hooks/use-back-to-parent';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useBoardUnread, usePlannerBoard } from '@/hooks/use-planner';
 import { useTripsByTruck } from '@/hooks/use-trips';
+import type { ParkingDraft } from '@/lib/day-plan';
 import { fullName } from '@/lib/format';
 import { lastFinishedTrip } from '@/lib/no-trip';
 import { boardStage, type BoardTruck } from '@/lib/planner';
@@ -40,13 +41,15 @@ export default function PlannerTruckScreen() {
   const { t } = useTranslation();
   const c = Colors[useColorScheme() ?? 'light'];
   const insets = useSafeAreaInsets();
-  const { truckId, tab, scope, date, tripId } = useLocalSearchParams<{
+  const { truckId, tab, scope, date, tripId, parkings } = useLocalSearchParams<{
     truckId: string;
     tab?: string;
     scope?: string;
     /** The day to plan and the trip to edit, picked in the calendar. */
     date?: string;
     tripId?: string;
+    /** Parkings picked on the planner's map (JSON), for the day plan. */
+    parkings?: string;
   }>();
   const me = useUser();
   const isLead = me?.role === 'TEAMLEAD' || me?.role === 'ADMIN';
@@ -111,11 +114,12 @@ export default function PlannerTruckScreen() {
 
       {truck && board ? (
         <TruckTabs
-          key={`${truck.id}:${date ?? ''}:${tripId ?? ''}`}
+          key={`${truck.id}:${date ?? ''}:${tripId ?? ''}:${parkings ?? ''}`}
           truck={truck}
           today={board.now.slice(0, 10)}
           date={date}
           tripId={tripId}
+          parkings={parkings}
           initialTab={tab === 'plan' || tab === 'task' ? tab : 'chat'}
         />
       ) : isLoading ? (
@@ -127,11 +131,29 @@ export default function PlannerTruckScreen() {
   );
 }
 
+/** A link from outside can carry anything here: only a real list goes into the plan. */
+function pickedParkings(json?: string): ParkingDraft[] | undefined {
+  try {
+    const list: unknown = json && JSON.parse(json);
+    if (!Array.isArray(list)) return undefined;
+    const text = (x: unknown) => (typeof x === 'string' ? x : '');
+    return list.map((p) => ({
+      name: text(p?.name),
+      address: text(p?.address),
+      coords: text(p?.coords),
+      guarded: p?.guarded === true,
+    }));
+  } catch {
+    return undefined;
+  }
+}
+
 function TruckTabs({
   truck,
   today,
   date,
   tripId,
+  parkings,
   initialTab,
 }: {
   truck: BoardTruck;
@@ -139,6 +161,7 @@ function TruckTabs({
   date?: string;
   /** The trip for "Завдання" instead of the current one. */
   tripId?: string;
+  parkings?: string;
   initialTab: Tab;
 }) {
   const { t } = useTranslation();
@@ -168,6 +191,7 @@ function TruckTabs({
   const [seen, setSeen] = useState<Partial<Record<Tab, true>>>({});
   if (!deciding && !seen[tab]) setSeen({ ...seen, [tab]: true });
 
+  const picked = useMemo(() => pickedParkings(parkings), [parkings]);
   const [newTask, setNewTask] = useState(false);
   const peerId = truck.driver && truck.driver.id !== me?.id ? truck.driver.id : null;
 
@@ -241,7 +265,7 @@ function TruckTabs({
 
       {seen.plan && canPlan ? (
         <View style={tab === 'plan' ? styles.fill : styles.hidden}>
-          <DayPlanTab truck={truck} today={today} initialDate={date} stops={stops} />
+          <DayPlanTab truck={truck} today={today} initialDate={date} stops={stops} withParkings={picked} />
         </View>
       ) : null}
 
