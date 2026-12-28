@@ -185,8 +185,6 @@
     "stopPlacing": "Anuluj",
     "showOnMap": "Wskaż na mapie",
     "routing": "Wyznaczamy trasę…",
-    "scheme": "Mapa",
-    "satellite": "Satelita",
     "addVia": "Dodaj punkt",
     "truckNow": "Gdzie jest teraz pojazd",
     "truckAt": "Pojazd tutaj: {{at}} (o {{time}})",
@@ -197,6 +195,7 @@
     "truckHere": "Pojazd jest teraz tutaj",
     "viaHere": "Poprowadź trasę tędy",
     "straightLine": "Linia prosta, nie droga",
+    "limits": "Ograniczenia na trasie: {{list}}. Sprawdź to miejsce.",
     "found": "Znaleziono: {{count}}",
     "noRoute": "Trasa nie ma punktów ze współrzędnymi",
     "searchHere": "Szukaj wokół punktu na mapie",
@@ -242,7 +241,18 @@
     "defaultName": "Parking",
     "alreadySaved": "To miejsce jest już zapisane: {{name}}",
     "saveFailed": "Nie udało się zapisać. Sprawdź współrzędne lub link.",
-    "savePlace": "Zapisz parking"
+    "savePlace": "Zapisz parking",
+    "mapView": "Widok mapy",
+    "views": {
+      "normal": "Zwykła",
+      "truck": "Ciężarowa",
+      "satellite": "Satelita",
+      "terrain": "Teren",
+      "night": "Ciemna",
+      "osm": "OSM"
+    },
+    "signs": "Znaki ograniczeń",
+    "traffic": "Korki teraz"
   },
   "dayPlan": {
     "button": "Plan dnia",
@@ -400,5 +410,21 @@
     "breaksList": "45 min × {{breaks}}, 11 godz. × {{rests}}",
     "arrival": "Przyjazd ≈",
     "duration": "{{h}} godz. {{min}} min"
+  },
+  "driverPlace": {
+    "button": "Gdzie kierowca",
+    "waiting": "Pytam telefon kierowcy…",
+    "waitingDriver": "Zapytanie wysłane do kierowcy. Miejsce pojawi się, gdy odpowie.",
+    "got": "Kierowca jest tutaj, {{time}}",
+    "gotOld": "Telefon kierowcy nie odpowiedział. Ostatnie miejsce: {{time}}",
+    "silent": "Telefon kierowcy nie odpowiedział",
+    "noAnswer": "Kierowca jeszcze nie odpowiedział",
+    "askDriver": "Zapytaj",
+    "show": "Pokaż",
+    "noDriver": "Ten pojazd nie ma kierowcy",
+    "old": "Aplikacja kierowcy nie potrafi jeszcze wysłać lokalizacji",
+    "away": "Kierowca jest na urlopie",
+    "denied": "Kierowca nie zezwolił na lokalizację",
+    "failed": "Nie udało się wysłać zapytania"
   }
 }

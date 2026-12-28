@@ -17,12 +17,28 @@ export function useRoadPlaces(line: LatLng[], km: number, ready: boolean) {
   });
 }
 
+/** Whose map to draw: `ticket` opens HERE's pictures, null = the free map. */
+export function useMapSource() {
+  const query = useQuery<{ here: boolean; ticket?: string | null }>({
+    queryKey: ['map-source'],
+    queryFn: async () => (await api.get('/road-places/map-source', { timeout: 6_000 })).data,
+    staleTime: 10 * 60_000,
+    // The ticket is good until tomorrow night; a screen can stay open longer.
+    refetchInterval: 6 * 60 * 60_000,
+    // An older server doesn't know the question.
+    retry: false,
+  });
+  return query.isPending ? undefined : ((query.data?.here && query.data.ticket) || null);
+}
+
 export interface TruckRoute {
   line: LatLng[];
   km: number;
   minutes: number;
   /** Between each two points asked for, in order. */
   legs: { km: number; minutes: number }[];
+  /** Signs this truck breaks on the way, "3.5 t"; an older server sends none. */
+  limits?: string[];
 }
 
 /** The truck's road through the stops; null = not available, draw a straight line. */

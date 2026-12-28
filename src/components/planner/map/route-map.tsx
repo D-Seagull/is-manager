@@ -19,7 +19,10 @@ import {
 
 import { KeyboardPaddingView } from '@/components/keyboard-padding-view';
 import { Button } from '@/components/planner/form-parts';
+import { DriverBar } from '@/components/planner/map/driver-bar';
 import { FilterSheet } from '@/components/planner/map/filter-sheet';
+import { LookSheet } from '@/components/planner/map/look-sheet';
+import { Bar, IconButton } from '@/components/planner/map/map-bar';
 import { MapCanvas } from '@/components/planner/map/map-canvas';
 import { MapPanel } from '@/components/planner/map/map-panel';
 import { Chip, FACTS, PlaceIcon, type FactsCategory } from '@/components/planner/map/map-parts';
@@ -38,8 +41,10 @@ import { afterSheet, Sheet, SheetCaption, SheetDivider, SheetItem } from '@/comp
 import { ScreenPlaceholder } from '@/components/screen-placeholder';
 import { Colors, Radius, Spacing } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
+import { useDriverLocation } from '@/hooks/use-driver-location';
 import { useDeleteParking, useSavedParkings } from '@/hooks/use-planner';
 import {
+  useMapSource,
   useRoadPlaces,
   useSavePlace,
   useTruckRoute,
@@ -48,6 +53,7 @@ import {
 } from '@/hooks/use-road-places';
 import { useTripRoute } from '@/hooks/use-trip-route';
 import { MAX_PARKINGS, type ParkingDraft } from '@/lib/day-plan';
+import type { MapLook } from '@/lib/map-look';
 import {
   CATEGORIES,
   DEFAULT_FILTER,
@@ -63,6 +69,7 @@ import {
   type MapPlace,
 } from '@/lib/road-places';
 import type { TripStop } from '@/lib/types';
+import { usePlannerPrefs } from '@/store/planner-prefs';
 
 const ROAD_KM = 5;
 /** The real road can be well off a straight line. */
@@ -154,8 +161,15 @@ function Body({
   /** Type for a new parking picked in the map's menu; `key` opens a fresh form. */
   const [newType, setNewType] = useState<{ category: Category; key: number }>({ category: 'free', key: 0 });
   const [menu, setMenu] = useState<{ at: LatLng; placeId: string | null } | null>(null);
-  const [satellite, setSatellite] = useState(false);
-  const [focus, setFocus] = useState<{ at: LatLng } | null>(null);
+  const [focus, setFocus] = useState<{ at: LatLng; zoom?: number } | null>(null);
+  const ticket = useMapSource();
+  const keptLook = usePlannerPrefs((s) => s.mapLook);
+  const keepLook = usePlannerPrefs((s) => s.setMapLook);
+  /** A place from close up: the usual view stays the usual one. */
+  const [closeUp, setCloseUp] = useState(false);
+  const look = useMemo<MapLook>(() => (closeUp ? { ...keptLook, view: 'satellite' } : keptLook), [closeUp, keptLook]);
+  const [lookOpen, setLookOpen] = useState(false);
+  const here = useDriverLocation(truckId);
   /** "Скопійовано…" over the map for a moment. */
   const [said, setSaid] = useState<{ text: string } | null>(null);
   useEffect(() => {
@@ -354,7 +368,8 @@ function Body({
           places={places}
           selectedId={selected?.id ?? null}
           placing={!!placing}
-          satellite={satellite}
+          look={look}
+          ticket={ticket}
           vias={trip.vias}
           fitKey={bottom ? trip.fitKey : ''}
           routing={routing}
@@ -478,6 +493,13 @@ function Body({
               <IconButton icon="refresh" label={t('planner.parkingMap.retry')} onPress={() => void refetch()} />
             </Bar>
           ) : null}
+          <DriverBar
+            here={here}
+            onShow={(at) => {
+              setSelectedId(null);
+              setFocus({ at, zoom: 12 });
+            }}
+          />
           {said ? (
             <Bar>
               <Ionicons name="checkmark" size={18} color={c.primary} />
@@ -498,15 +520,36 @@ function Body({
             style={styles.source}
           >
             <Text style={styles.sourceText}>
-              © OpenFreeMap © OpenMapTiles © OpenStreetMap{route || satellite ? ' © TomTom' : ''}
+              {ticket && look.view !== 'osm'
+                ? '© HERE © OpenStreetMap'
+                : `© OpenFreeMap © OpenMapTiles © OpenStreetMap${route || (ticket && look.traffic) ? ' © HERE' : ''}`}
             </Text>
           </Pressable>
-          <Chip
-            over
-            left={<Ionicons name="layers-outline" size={17} color={c.foreground} />}
-            label={t(satellite ? 'planner.parkingMap.scheme' : 'planner.parkingMap.satellite')}
-            onPress={() => setSatellite(!satellite)}
-          />
+          <View pointerEvents="box-none" style={styles.corner}>
+            {ticket ? (
+              <Chip
+                over
+                left={<Ionicons name="layers-outline" size={17} color={c.foreground} />}
+                label={t(`planner.parkingMap.views.${look.view}`)}
+                onPress={() => setLookOpen(true)}
+              />
+            ) : null}
+            {here.data ? (
+              <Chip
+                over
+                disabled={here.busy}
+                left={
+                  here.busy ? (
+                    <ActivityIndicator size="small" color={c.primary} style={styles.wheel} />
+                  ) : (
+                    <Ionicons name="navigate-outline" size={17} color={c.primary} />
+                  )
+                }
+                label={t('planner.driverPlace.button')}
+                onPress={() => here.ask('AUTO')}
+              />
+            ) : null}
+          </View>
         </View>
 
         {pickedBar ? (
@@ -612,7 +655,7 @@ function Body({
                       : undefined
                   }
                   onCloseUp={() => {
-                    setSatellite(true);
+                    setCloseUp(true);
                     setFocus({ at: [selected.lat, selected.lng] });
                   }}
                   onDelete={() => erase(selected)}
@@ -708,6 +751,16 @@ function Body({
           onClose={() => setFiltersOpen(false)}
         />
       ) : null}
+      {lookOpen ? (
+        <LookSheet
+          look={look}
+          onLook={(next) => {
+            setCloseUp(false);
+            keepLook(next);
+          }}
+          onClose={() => setLookOpen(false)}
+        />
+      ) : null}
       {menu ? (
         <Sheet open onClose={() => setMenu(null)} title={formatCoords({ lat: menu.at[0], lng: menu.at[1] })}>
           <SheetCaption>{t('planner.parkingMap.addParking')}</SheetCaption>
@@ -764,31 +817,6 @@ function Body({
   );
 }
 
-/** A line over the map: what is going on. */
-function Bar({ children }: { children: ReactNode }) {
-  const c = Colors[useColorScheme() ?? 'light'];
-  return <View style={[styles.bar, styles.shadow, { backgroundColor: c.card }]}>{children}</View>;
-}
-
-function IconButton({
-  icon,
-  label,
-  color,
-  onPress,
-}: {
-  icon: keyof typeof Ionicons.glyphMap;
-  label: string;
-  color?: string;
-  onPress: () => void;
-}) {
-  const c = Colors[useColorScheme() ?? 'light'];
-  return (
-    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label} style={styles.icon}>
-      <Ionicons name={icon} size={20} color={color ?? c.mutedForeground} />
-    </Pressable>
-  );
-}
-
 const styles = StyleSheet.create({
   root: { flex: 1, overflow: 'hidden' },
   over: { flex: 1 },
@@ -797,24 +825,11 @@ const styles = StyleSheet.create({
   strip: { flexGrow: 0 },
   chips: { gap: Spacing.sm, paddingHorizontal: Spacing.md, paddingVertical: 10 },
   wheel: { transform: [{ scale: 0.75 }] },
-  bar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.sm,
-    minHeight: 46,
-    borderRadius: Radius.lg,
-    marginHorizontal: Spacing.md,
-    marginBottom: Spacing.sm,
-    paddingLeft: Spacing.md,
-    paddingRight: 4,
-    paddingVertical: 4,
-  },
-  shadow: { elevation: 3, shadowColor: '#000', shadowOpacity: 0.16, shadowRadius: 4, shadowOffset: { width: 0, height: 1 } },
   barText: { fontSize: 14.5, fontWeight: '600' },
   small: { fontSize: 12.5, lineHeight: 17 },
-  icon: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
   low: { flexDirection: 'row', alignItems: 'flex-end', gap: Spacing.sm, paddingHorizontal: Spacing.md, paddingBottom: 10 },
   source: { flex: 1 },
+  corner: { alignItems: 'flex-end', gap: Spacing.sm },
   sourceText: {
     alignSelf: 'flex-start',
     fontSize: 9.5,

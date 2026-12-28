@@ -25,7 +25,7 @@ describe("readStyle", () => {
 
   it("puts the satellite under a layer that is still there", () => {
     const look = readStyle(style, true);
-    expect(look.firstLabel).toBe("label_town");
+    expect(look.trafficTop).toBe("label_town");
     expect(look.font).toEqual(["Noto Sans Bold"]);
   });
 

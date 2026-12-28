@@ -36,10 +36,30 @@ export function restyle(style: StyleSpecification): StyleSpecification {
   return { ...style, layers: layers as StyleSpecification['layers'] };
 }
 
+/** Nothing in it: HERE's pictures go under "base-top", the jams under "traffic-top". */
+const mark = (id: string) =>
+  ({ id, type: 'background', paint: { 'background-color': '#000000', 'background-opacity': 0 } }) as const;
+export const BASE_TOP = 'base-top';
+export const HERE_STYLE: MapStyle = {
+  style: {
+    version: 8,
+    // For the numbers on groups of parkings.
+    glyphs: 'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf',
+    sources: {},
+    layers: [
+      { id: 'background', type: 'background', paint: { 'background-color': '#e9ebee' } },
+      mark(BASE_TOP),
+      mark('traffic-top'),
+    ],
+  },
+  trafficTop: 'traffic-top',
+  font: ['Noto Sans Bold'],
+};
+
 export interface MapStyle {
   style: StyleSpecification;
-  /** The names start here: the satellite picture goes under them. */
-  firstLabel?: string;
+  /** The jams go under this layer: on the free map, under the names. */
+  trafficTop?: string;
   /** A font the style has pictures of. */
   font?: string[];
 }
@@ -50,7 +70,7 @@ export function readStyle(style: StyleSpecification, recolor: boolean): MapStyle
   const font = labels
     .map((l) => l.layout?.['text-font'])
     .findLast((f): f is string[] => Array.isArray(f) && f.every((x) => typeof x === 'string'));
-  return { style: shown, firstLabel: labels[0]?.id, font };
+  return { style: shown, trafficTop: labels[0]?.id, font };
 }
 
 export async function loadMapStyle(): Promise<MapStyle> {

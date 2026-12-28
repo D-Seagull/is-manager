@@ -185,8 +185,6 @@
     "stopPlacing": "Atšaukti",
     "showOnMap": "Nurodyti žemėlapyje",
     "routing": "Skaičiuojame maršrutą…",
-    "scheme": "Schema",
-    "satellite": "Palydovas",
     "addVia": "Pridėti tašką",
     "truckNow": "Kur dabar vilkikas",
     "truckAt": "Vilkikas čia: {{at}} ({{time}})",
@@ -197,6 +195,7 @@
     "truckHere": "Vilkikas dabar čia",
     "viaHere": "Vesti maršrutą per čia",
     "straightLine": "Tiesi linija, ne kelias",
+    "limits": "Kelyje yra apribojimų: {{list}}. Patikrinkite šią vietą.",
     "found": "Rasta: {{count}}",
     "noRoute": "Reisas neturi taškų su koordinatėmis",
     "searchHere": "Ieškoti aplink tašką žemėlapyje",
@@ -242,7 +241,18 @@
     "defaultName": "Aikštelė",
     "alreadySaved": "Ši vieta jau išsaugota: {{name}}",
     "saveFailed": "Nepavyko išsaugoti. Patikrinkite koordinates arba nuorodą.",
-    "savePlace": "Išsaugoti aikštelę"
+    "savePlace": "Išsaugoti aikštelę",
+    "mapView": "Žemėlapio vaizdas",
+    "views": {
+      "normal": "Įprastas",
+      "truck": "Sunkvežimiams",
+      "satellite": "Palydovas",
+      "terrain": "Reljefas",
+      "night": "Tamsus",
+      "osm": "OSM"
+    },
+    "signs": "Apribojimų ženklai",
+    "traffic": "Eismas dabar"
   },
   "dayPlan": {
     "button": "Dienos planas",
@@ -400,5 +410,21 @@
     "breaksList": "45 min. × {{breaks}}, 11 val. × {{rests}}",
     "arrival": "Atvykimas ≈",
     "duration": "{{h}} val. {{min}} min."
+  },
+  "driverPlace": {
+    "button": "Kur vairuotojas",
+    "waiting": "Klausiu vairuotojo telefono…",
+    "waitingDriver": "Vairuotojui išsiųsta užklausa. Vieta atsiras, kai vairuotojas atsakys.",
+    "got": "Vairuotojas čia, {{time}}",
+    "gotOld": "Vairuotojo telefonas neatsakė. Paskutinė vieta: {{time}}",
+    "silent": "Vairuotojo telefonas neatsakė",
+    "noAnswer": "Vairuotojas dar neatsakė",
+    "askDriver": "Paklausti",
+    "show": "Rodyti",
+    "noDriver": "Šis vilkikas neturi vairuotojo",
+    "old": "Vairuotojo programėlė dar nemoka siųsti vietos",
+    "away": "Vairuotojas atostogauja",
+    "denied": "Vairuotojas neleido nustatyti vietos",
+    "failed": "Nepavyko išsiųsti užklausos"
   }
 }

@@ -68,6 +68,11 @@ export function RouteTotals({ trip, times }: { trip: TripRoute; times: DriveTime
           {t('planner.map.breaksList', { breaks: total.breaks, rests: total.rests })}
         </Text>
       ) : null}
+      {route.limits?.length ? (
+        <Text style={[styles.small, { color: c.destructive }]}>
+          {t('planner.parkingMap.limits', { list: route.limits.join(', ') })}
+        </Text>
+      ) : null}
     </View>
   );
 }

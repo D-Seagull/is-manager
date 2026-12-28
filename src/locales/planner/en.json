@@ -177,8 +177,6 @@
     "stopPlacing": "Cancel",
     "showOnMap": "Show on the map",
     "routing": "Finding the route…",
-    "scheme": "Map",
-    "satellite": "Satellite",
     "addVia": "Add a point",
     "truckNow": "Where the truck is now",
     "truckAt": "Truck is here: {{at}} (at {{time}})",
@@ -189,6 +187,7 @@
     "truckHere": "The truck is here now",
     "viaHere": "Route through here",
     "straightLine": "Straight line, not the road",
+    "limits": "Limits on this road: {{list}}. Check the spot.",
     "found": "Found: {{count}}",
     "noRoute": "The trip has no stops with coordinates",
     "searchHere": "Search around a point on the map",
@@ -235,7 +234,18 @@
     "defaultName": "Parking",
     "alreadySaved": "This place is already saved: {{name}}",
     "saveFailed": "Couldn't save. Check the coordinates or the link.",
-    "savePlace": "Save parking"
+    "savePlace": "Save parking",
+    "mapView": "Map view",
+    "views": {
+      "normal": "Standard",
+      "truck": "Truck",
+      "satellite": "Satellite",
+      "terrain": "Terrain",
+      "night": "Dark",
+      "osm": "OSM"
+    },
+    "signs": "Restriction signs",
+    "traffic": "Traffic now"
   },
   "dayPlan": {
     "button": "Day plan",
@@ -389,5 +399,21 @@
     "breaksList": "45 min × {{breaks}}, 11 h × {{rests}}",
     "arrival": "Arrival ≈",
     "duration": "{{h}} h {{min}} min"
+  },
+  "driverPlace": {
+    "button": "Where is the driver",
+    "waiting": "Asking the driver’s phone…",
+    "waitingDriver": "The driver has been asked. The place will show up once they answer.",
+    "got": "The driver is here, {{time}}",
+    "gotOld": "The driver’s phone did not answer. Last place: {{time}}",
+    "silent": "The driver’s phone did not answer",
+    "noAnswer": "The driver has not answered yet",
+    "askDriver": "Ask driver",
+    "show": "Show",
+    "noDriver": "This truck has no driver",
+    "old": "The driver’s app can’t send the location yet",
+    "away": "The driver is on vacation",
+    "denied": "The driver has not allowed location",
+    "failed": "Could not send the request"
   }
 }

@@ -177,8 +177,6 @@
     "stopPlacing": "Abbrechen",
     "showOnMap": "Auf der Karte zeigen",
     "routing": "Route wird berechnet…",
-    "scheme": "Karte",
-    "satellite": "Satellit",
     "addVia": "Punkt hinzufügen",
     "truckNow": "Wo der Lkw jetzt ist",
     "truckAt": "Lkw ist hier: {{at}} (um {{time}})",
@@ -189,6 +187,7 @@
     "truckHere": "Der Lkw ist jetzt hier",
     "viaHere": "Route hierüber führen",
     "straightLine": "Luftlinie, nicht die Straße",
+    "limits": "Beschränkungen auf der Strecke: {{list}}. Bitte prüfen.",
     "found": "Gefunden: {{count}}",
     "noRoute": "Die Tour hat keine Stopps mit Koordinaten",
     "searchHere": "Um einen Punkt auf der Karte suchen",
@@ -235,7 +234,18 @@
     "defaultName": "Parkplatz",
     "alreadySaved": "Dieser Ort ist bereits gespeichert: {{name}}",
     "saveFailed": "Speichern nicht möglich. Prüfen Sie die Koordinaten oder den Link.",
-    "savePlace": "Parkplatz speichern"
+    "savePlace": "Parkplatz speichern",
+    "mapView": "Kartenansicht",
+    "views": {
+      "normal": "Standard",
+      "truck": "Lkw",
+      "satellite": "Satellit",
+      "terrain": "Gelände",
+      "night": "Dunkel",
+      "osm": "OSM"
+    },
+    "signs": "Verbotsschilder",
+    "traffic": "Verkehr jetzt"
   },
   "dayPlan": {
     "button": "Tagesplan",
@@ -389,5 +399,21 @@
     "breaksList": "45 Min. × {{breaks}}, 11 Std. × {{rests}}",
     "arrival": "Ankunft ≈",
     "duration": "{{h}} Std. {{min}} Min."
+  },
+  "driverPlace": {
+    "button": "Wo ist der Fahrer",
+    "waiting": "Frage das Handy des Fahrers…",
+    "waitingDriver": "Anfrage an den Fahrer gesendet. Der Ort erscheint, sobald er antwortet.",
+    "got": "Der Fahrer ist hier, {{time}}",
+    "gotOld": "Das Handy des Fahrers hat nicht geantwortet. Letzter Ort: {{time}}",
+    "silent": "Das Handy des Fahrers hat nicht geantwortet",
+    "noAnswer": "Der Fahrer hat noch nicht geantwortet",
+    "askDriver": "Fahrer fragen",
+    "show": "Zeigen",
+    "noDriver": "Dieser Lkw hat keinen Fahrer",
+    "old": "Die Fahrer-App kann den Standort noch nicht senden",
+    "away": "Der Fahrer ist im Urlaub",
+    "denied": "Der Fahrer hat den Standort nicht erlaubt",
+    "failed": "Anfrage konnte nicht gesendet werden"
   }
 }

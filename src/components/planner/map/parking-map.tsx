@@ -6,7 +6,6 @@ import {
   Map,
   Marker,
   RasterSource,
-  TransformRequestManager,
   ViewAnnotation,
   type CameraRef,
   type GeoJSONSourceRef,
@@ -15,7 +14,7 @@ import {
   type PressEvent,
 } from '@maplibre/maplibre-react-native';
 import { useQuery } from '@tanstack/react-query';
-import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   ActivityIndicator,
@@ -30,14 +29,9 @@ import {
 import { Button } from '@/components/planner/form-parts';
 import { RouteMark } from '@/components/planner/map/map-parts';
 import type { ParkingMapProps } from '@/components/planner/map/types';
-import { API_URL } from '@/lib/config';
-import { loadMapStyle } from '@/lib/map-style';
+import { picturesOf, type Pictures } from '@/lib/map-look';
+import { BASE_TOP, HERE_STYLE, loadMapStyle, type MapStyle } from '@/lib/map-style';
 import type { LatLng, MapPlace } from '@/lib/road-places';
-import { useAuthStore } from '@/store/auth';
-
-/** Ours, not TomTom's: the server adds the key, so it needs the login. */
-const SATELLITE = [`${API_URL}/road-places/satellite/{z}/{x}/{y}`];
-const escaped = (s: string) => s.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&');
 
 const SIGNS: Record<string, ImageRequireSource> = {
   'place-free': require('../../../assets/images/planner/place-free.png'),
@@ -77,13 +71,21 @@ const ROUND = { 'line-cap': 'round', 'line-join': 'round' } as const;
  */
 export function ParkingMap(props: ParkingMapProps) {
   const { t } = useTranslation();
-  const { data: look, isError, refetch } = useQuery({
+  const { ticket } = props;
+  const pictures = useMemo(() => picturesOf(props.look, ticket ?? null), [props.look, ticket]);
+  const free = ticket !== undefined && !pictures.base;
+  // Over a hundred layers: loaded only when somebody is going to see them.
+  const { data, isError, refetch } = useQuery({
     queryKey: ['map-style'],
     queryFn: loadMapStyle,
+    enabled: free,
     staleTime: Infinity,
     gcTime: Infinity,
   });
-  if (look) return <LoadedMap {...props} look={look} />;
+  const style = pictures.base ? HERE_STYLE : free ? data : undefined;
+  const keptRef = useRef<Kept>({ ...EUROPE, fitted: null, flown: null, flownAt: 0 });
+  // Another style is another map: the layers can't be moved over.
+  if (style) return <LoadedMap key={free ? 'free' : 'here'} {...props} mapStyle={style} pictures={pictures} keptRef={keptRef} />;
   return (
     <View style={styles.wait}>
       {isError ? (
@@ -98,15 +100,28 @@ export function ParkingMap(props: ParkingMapProps) {
   );
 }
 
+const EUROPE = { center: [12, 50.5] as LngLat, zoom: 4 };
+
+/** The view, kept when the map is changed for another. */
+interface Kept {
+  center: LngLat;
+  zoom: number;
+  /** The route last brought into view, and the point flown to. */
+  fitted: string | null;
+  flown: ParkingMapProps['focus'];
+  flownAt: number;
+}
+
 function LoadedMap({
-  look,
+  mapStyle,
+  pictures,
+  keptRef,
   line,
   road,
   stops,
   places,
   selectedId,
   placing,
-  satellite,
   vias,
   fitKey,
   routing,
@@ -121,7 +136,11 @@ function LoadedMap({
   onMoveVia,
   onVia,
   onMenu,
-}: ParkingMapProps & { look: Awaited<ReturnType<typeof loadMapStyle>> }) {
+}: ParkingMapProps & {
+  mapStyle: MapStyle;
+  pictures: { base: Pictures | null; traffic: Pictures | null };
+  keptRef: RefObject<Kept>;
+}) {
   const map = useRef<MapRef>(null);
   const camera = useRef<CameraRef>(null);
   const placesSource = useRef<GeoJSONSourceRef>(null);
@@ -143,37 +162,18 @@ function LoadedMap({
   const rulerLine = ruler?.line;
   const rulerData = useMemo(() => lineOf(rulerLine ?? []), [rulerLine]);
 
-  // ── the satellite picture ──
-  const token = useAuthStore((s) => s.token);
-  /** This map's own: the one behind a window must not lose its login with it. */
-  const header = `planner-map-${useId()}`;
-  /** The login the map's requests carry by now. */
-  const [sent, setSent] = useState<string | null>(null);
-  useEffect(() => {
-    if (!satellite || !token) return;
-    TransformRequestManager.addHeader({
-      id: header,
-      name: 'Authorization',
-      value: `Bearer ${token}`,
-      // Nobody else may get it.
-      match: `^${escaped(API_URL)}\\/road-places\\/`,
-    });
-    // Only then the tiles: asked for without the login they would fail.
-    const timer = setTimeout(() => setSent(token));
-    return () => {
-      clearTimeout(timer);
-      TransformRequestManager.removeHeader(header);
-      setSent(null);
-    };
-  }, [satellite, token, header]);
-
   // ── the view ──
   const { top, bottom } = covered;
-  const fitted = useRef<string | null>(null);
+  // Another kind of map starts where the last one was left.
+  useEffect(() => {
+    if (ready) camera.current?.jumpTo({ center: keptRef.current.center, zoom: keptRef.current.zoom });
+  }, [ready, keptRef]);
   // The whole route in view: for a new route, not for each point moved by hand.
   useEffect(() => {
-    if (!ready || !fitKey || routing || !line.length || fitted.current === fitKey) return;
-    fitted.current = fitKey;
+    if (!ready || !fitKey || routing || !line.length || keptRef.current.fitted === fitKey) return;
+    keptRef.current.fitted = fitKey;
+    // Somebody has just asked to see a point: the new road must not take it away.
+    if (Date.now() - keptRef.current.flownAt < 10_000) return;
     const padding = { top: top + 40, bottom: bottom + 30, left: 40, right: 40 };
     const lats = line.map((p) => p[0]);
     const lngs = line.map((p) => p[1]);
@@ -188,11 +188,12 @@ function LoadedMap({
         duration: 900,
       });
     } else camera.current?.fitBounds([west, south, east, north], { padding, duration: 900, easing: 'ease' });
-  }, [ready, fitKey, routing, line, top, bottom]);
+  }, [ready, fitKey, routing, line, top, bottom, keptRef]);
 
   useEffect(() => {
-    if (!ready || !focus) return;
-    camera.current?.flyTo({ center: lngLat(focus.at), zoom: 17, padding: { top, bottom }, duration: 1800 });
+    if (!ready || !focus || keptRef.current.flown === focus) return;
+    Object.assign(keptRef.current, { flown: focus, flownAt: Date.now() });
+    camera.current?.flyTo({ center: lngLat(focus.at), zoom: focus.zoom ?? 17, padding: { top, bottom }, duration: 1800 });
     // The panel's height alone is no reason to fly again.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready, focus]);
@@ -291,7 +292,7 @@ function LoadedMap({
     <Map
       ref={map}
       style={styles.map}
-      mapStyle={look.style}
+      mapStyle={mapStyle.style}
       // Under other views and in a window: a SurfaceView cuts holes there.
       androidView="texture"
       touchRotate={false}
@@ -302,16 +303,39 @@ function LoadedMap({
       attribution={false}
       onLayout={(e) => setBox(e.nativeEvent.layout)}
       onDidFinishLoadingStyle={() => setReady(true)}
+      onRegionDidChange={(e) => {
+        // Until then it is still the start of a new map.
+        if (!ready) return;
+        const { center, zoom } = e.nativeEvent;
+        Object.assign(keptRef.current, { center, zoom });
+      }}
       onPress={(e) => void press(e)}
       onLongPress={(e) => void longPress(e)}
     >
-      <Camera ref={camera} initialViewState={{ center: [12, 50.5], zoom: 4 }} maxZoom={20} />
+      <Camera ref={camera} initialViewState={EUROPE} maxZoom={20} />
       <Images images={SIGNS} />
 
-      {satellite && sent && sent === token ? (
-        // Under the names of towns and roads, over everything else.
-        <RasterSource key={sent} id="satellite" tiles={SATELLITE} tileSize={256} maxzoom={19}>
-          <Layer id="satellite" type="raster" beforeId={look.firstLabel} />
+      {/* The key and the ids: pictures of another kind are another source. */}
+      {pictures.base ? (
+        <RasterSource
+          key={pictures.base.url}
+          id={pictures.base.id}
+          tiles={[pictures.base.url]}
+          tileSize={256}
+          maxzoom={20}
+        >
+          <Layer id={pictures.base.id} type="raster" beforeId={BASE_TOP} paint={{ 'raster-fade-duration': 0 }} />
+        </RasterSource>
+      ) : null}
+      {pictures.traffic ? (
+        <RasterSource
+          key={pictures.traffic.url}
+          id={pictures.traffic.id}
+          tiles={[pictures.traffic.url]}
+          tileSize={512}
+          maxzoom={19}
+        >
+          <Layer id={pictures.traffic.id} type="raster" beforeId={mapStyle.trafficTop} />
         </RasterSource>
       ) : null}
 
@@ -388,7 +412,7 @@ function LoadedMap({
             'text-size': 12,
             'text-allow-overlap': true,
             'text-ignore-placement': true,
-            ...(look.font && { 'text-font': look.font }),
+            ...(mapStyle.font && { 'text-font': mapStyle.font }),
           }}
           paint={{ 'text-color': '#ffffff' }}
         />

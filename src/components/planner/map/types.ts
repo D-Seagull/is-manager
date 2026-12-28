@@ -1,4 +1,5 @@
 import type { MapStop } from '@/hooks/use-trip-route';
+import type { MapLook } from '@/lib/map-look';
 import type { LatLng, MapPlace, Via } from '@/lib/road-places';
 
 /** What the map draws and what it reports back. No native import here. */
@@ -11,7 +12,9 @@ export interface ParkingMapProps {
   selectedId: string | null;
   /** The next tap gives a position instead of picking a place. */
   placing: boolean;
-  satellite: boolean;
+  look: MapLook;
+  /** Opens HERE's pictures; null = only the free map, undefined = not known yet. */
+  ticket: string | null | undefined;
   /** Points put on the route by hand. */
   vias: Via[];
   /** The view goes back to the whole route when this changes. */
@@ -19,7 +22,7 @@ export interface ParkingMapProps {
   /** The line is about to change: the view waits for it. */
   routing: boolean;
   /** Fly close to a point; a new object = fly again. */
-  focus: { at: LatLng } | null;
+  focus: { at: LatLng; zoom?: number } | null;
   /** Measuring: a tap puts the next point; null = the ruler is off. */
   ruler: { points: LatLng[]; line: LatLng[]; road: boolean } | null;
   /** Covered by the buttons on top and the panel below. */
