@@ -42,7 +42,7 @@ const TONES: Record<Scheme, { line: string; tint: string }[]> = {
 
 const STOP: Record<StopKind, { icon: keyof typeof Ionicons.glyphMap; bg: string; fg: string }> = {
   loading: { icon: 'arrow-down', bg: '#15803D', fg: '#FFFFFF' },
-  customs: { icon: 'shield-checkmark', bg: '#C2410C', fg: '#FFFFFF' },
+  customs: { icon: 'shield-checkmark', bg: '#F97316', fg: '#431407' },
   waypoint: { icon: 'location', bg: '#FBBF24', fg: '#451A03' },
   unloading: { icon: 'arrow-up', bg: '#B91C1C', fg: '#FFFFFF' },
 };
