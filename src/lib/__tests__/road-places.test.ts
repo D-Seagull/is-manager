@@ -61,7 +61,7 @@ describe("parseCoords", () => {
     ["51.5; -0.12", [51.5, -0.12]],
   ])("reads %s", (text, at) => expect(parseCoords(text)).toEqual(at));
 
-  it.each(["", null, "Saverne", "48.74", "148.74, 7.36", "48,74, 7,36"])("refuses %s", (text) =>
+  it.each(["", null, "Saverne", "48.74", "148.74, 7.36", "48,74, 7,36", "55 040"])("refuses %s", (text) =>
     expect(parseCoords(text)).toBeNull(),
   );
 });

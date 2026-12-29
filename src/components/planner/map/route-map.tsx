@@ -521,8 +521,8 @@ function Body({
           >
             <Text style={styles.sourceText}>
               {ticket && look.view !== 'osm'
-                ? '© HERE © OpenStreetMap'
-                : `© OpenFreeMap © OpenMapTiles © OpenStreetMap${route || (ticket && look.traffic) ? ' © HERE' : ''}`}
+                ? `© HERE © OpenStreetMap${route ? ' © TomTom' : ''}`
+                : `© OpenFreeMap © OpenMapTiles © OpenStreetMap${ticket && look.traffic ? ' © HERE' : ''}${route ? ' © TomTom' : ''}`}
             </Text>
           </Pressable>
           <View pointerEvents="box-none" style={styles.corner}>

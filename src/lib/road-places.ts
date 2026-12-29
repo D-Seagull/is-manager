@@ -68,7 +68,8 @@ export interface MapPlace {
 /** "48.74, 7.36" (also ";" or a space between) → a point; null if it isn't one. */
 export function parseCoords(text: string | null | undefined): LatLng | null {
   const m = text?.trim().match(/^(-?\d{1,2}(?:\.\d+)?)\s*[,;\s]\s*(-?\d{1,3}(?:\.\d+)?)$/);
-  if (!m) return null;
+  // "55 040" is a Polish postcode: with only a space between, both need a point.
+  if (!m || (!/[,;]/.test(m[0]) && !(m[1].includes('.') && m[2].includes('.')))) return null;
   const [lat, lng] = [Number(m[1]), Number(m[2])];
   return Math.abs(lat) <= 85 && Math.abs(lng) <= 180 ? [lat, lng] : null;
 }
